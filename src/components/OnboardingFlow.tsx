@@ -10,6 +10,7 @@ import {
   Layers,
   Sparkles,
 } from 'lucide-react';
+import { CareerOSRocketLogo, CuteRobotAgent } from './CuteAgentIllustrations';
 import {
   ACADEMIC_LEVEL_LABELS,
   BTECH_BRANCHES,
@@ -189,20 +190,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#EEF4FF] via-[#F7F6FF] to-[#EDE9FE] text-[#1E1B4B] flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8">
+    <div className="careeros-canvas min-h-screen text-[#1E1B4B] flex flex-col justify-center py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl w-full mx-auto">
         {/* Top brand bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <img
-              src="/src/assets/images/mentor_emblem_1796283426190.jpg"
-              alt="CareerOS Companion Emblem"
-              referrerPolicy="no-referrer"
-              className="w-10 h-10 rounded-xl object-cover border border-[#C7D2FE] shadow-sm"
-            />
+            <CareerOSRocketLogo className="w-10 h-10" />
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-[#1E1B4B]">CareerOS</h1>
-              <p className="text-xs text-[#4F46E5] font-medium">Your AI Career Companion</p>
+              <h1 className="text-lg font-extrabold tracking-tight text-[#1E1B4B]">
+                Career<span className="text-[#5B4DF0]">OS</span>
+              </h1>
+              <p className="text-xs text-[#5B4DF0] font-medium">Your AI Career Companion</p>
             </div>
           </div>
 
@@ -218,9 +216,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         </div>
 
         {/* Main Card */}
-        <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-[#E0E7FF] shadow-[0_20px_50px_-24px_rgba(67,56,202,0.18)] overflow-hidden">
+        <div className="careeros-glass rounded-[28px] overflow-hidden">
           {/* Progress header */}
-          <div className="px-6 sm:px-8 pt-6 pb-5 border-b border-[#EEF2FF] bg-gradient-to-r from-[#F8FAFF] to-[#F5F3FF]">
+          <div className="px-6 sm:px-8 pt-6 pb-5 border-b border-[#EEF2FF] bg-gradient-to-r from-[#F8FAFF]/90 to-[#F3EFFF]/90">
             <div className="flex items-center justify-between text-xs text-[#4338CA] font-medium mb-3">
               <span>
                 Step {safeStep + 1} of {stepsMeta.length} · {stepsMeta[safeStep].label}
@@ -374,18 +372,16 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 </div>
 
                 <div className="lg:col-span-5">
-                  <div className="rounded-3xl overflow-hidden border border-[#E0E7FF] bg-[#F5F7FF]">
-                    <img
-                      src="/src/assets/images/hero_career_companion_1796283426004.jpg"
-                      alt="Ascending glass pathway illustration"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-48 sm:h-56 object-cover"
-                    />
-                    <div className="p-5 space-y-2">
-                      <p className="text-xs font-semibold text-[#4F46E5]">
+                  <div className="rounded-3xl overflow-hidden border border-white bg-gradient-to-b from-[#EEF2FF] via-[#F2EEFF] to-[#E2DDFE] p-6 text-center space-y-3 shadow-xs">
+                    <div className="inline-block bg-white/95 rounded-2xl px-4 py-2 text-xs font-bold text-[#1E1B4B] shadow-xs">
+                      Let’s build your future together!
+                    </div>
+                    <CuteRobotAgent className="w-36 h-36 mx-auto" />
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-[#5B4DF0]">
                         Thoughtful Guidance, Zero Overwhelm
                       </p>
-                      <p className="text-sm text-[#334155] leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
                         {isMpc
                           ? 'In 12th MPC, we keep things curious and calm—no college-level pressure or unrealistic daily quotas.'
                           : 'Your B.Tech roadmap adapts to your branch, prior skills, and whether you already have a goal in mind.'}

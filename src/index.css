@@ -22,6 +22,29 @@
   }
 }
 
+/* Dreamy icy-blue & soft lavender silk backdrop matching reference aesthetic */
+.careeros-canvas {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(224, 231, 255, 0.95) 0%, rgba(224, 231, 255, 0) 45%),
+    radial-gradient(circle at 86% 18%, rgba(221, 214, 254, 0.85) 0%, rgba(221, 214, 254, 0) 48%),
+    radial-gradient(circle at 72% 82%, rgba(199, 210, 254, 0.72) 0%, rgba(199, 210, 254, 0) 52%),
+    linear-gradient(135deg, #EDF2FF 0%, #F1EDFF 48%, #E4EAFF 100%);
+}
+
+.careeros-glass {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 14px 38px -20px rgba(91, 77, 240, 0.24);
+}
+
+.careeros-surface {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 14px 36px -20px rgba(91, 77, 240, 0.2);
+}
+
 /* Subtle custom scrollbars matching the icy lavender palette */
 ::-webkit-scrollbar {
   width: 6px;
@@ -33,12 +56,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.18);
+  background: rgba(108, 93, 246, 0.2);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.34);
+  background: rgba(108, 93, 246, 0.36);
 }
 
 /* Reduced motion support */
@@ -51,7 +74,6 @@
   }
 }
 
-/* Optional user-toggled reduced motion & high contrast accessibility modes */
 html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;

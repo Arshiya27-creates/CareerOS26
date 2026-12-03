@@ -9,10 +9,14 @@ import {
   MessageCircle,
   Search,
   Settings,
-  Sparkles,
   TrendingUp,
   X,
 } from 'lucide-react';
+import {
+  CareerOSRocketLogo,
+  CuteRobotAgent,
+  TrophyEmblemVisual,
+} from './components/CuteAgentIllustrations';
 import { DiscoveryModal } from './components/DiscoveryModal';
 import { HomeDashboard } from './components/HomeDashboard';
 import { LearnView } from './components/LearnView';
@@ -70,6 +74,7 @@ export default function App() {
   const [selectedOppId, setSelectedOppId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileMentorDrawerOpen, setMobileMentorDrawerOpen] = useState(false);
+  const [desktopMentorMinimized, setDesktopMentorMinimized] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [discoveryOpen, setDiscoveryOpen] = useState(false);
@@ -232,7 +237,6 @@ export default function App() {
         ...stage,
         topics: stage.topics.map((topic) => {
           if (topic.id !== topicId) return topic;
-          // Consistent rule: mark this specific topic completed when its quiz is completed, never unrelated topics
           return { ...topic, status: 'completed' as const };
         }),
       }));
@@ -454,30 +458,24 @@ export default function App() {
   }
 
   const unreadCount = state.notifications.filter((n) => !n.read).length;
+  const studentInitial = (state.profile.name || 'S').trim().charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F0F5FF] via-[#F6F5FF] to-[#EFEAFF] text-[#1E1B4B] flex">
-      {/* Left Desktop Sidebar */}
+    <div className="careeros-canvas h-dvh overflow-hidden lg:h-auto lg:min-h-screen lg:overflow-visible text-[#1E1B4B] flex flex-col lg:flex-row">
+      {/* Left Floating Desktop Sidebar matching reference screenshot */}
       <aside
         aria-label="Primary navigation"
-        className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 sticky top-0 h-screen bg-white/85 backdrop-blur-md border-r border-[#E0E7FF] p-5 justify-between"
+        className="hidden lg:flex lg:flex-col lg:w-60 lg:shrink-0 sticky top-4 h-[calc(100vh-2rem)] lg:ml-4 lg:my-4 rounded-[28px] careeros-glass overflow-hidden justify-between"
       >
-        <div className="space-y-6">
-          {/* Brand Identity */}
-          <div className="flex items-center gap-3 px-1">
-            <img
-              src="/src/assets/images/mentor_emblem_1796283426190.jpg"
-              alt="CareerOS logo"
-              referrerPolicy="no-referrer"
-              className="w-10 h-10 rounded-xl object-cover border border-[#C7D2FE] shrink-0"
-            />
-            <div className="min-w-0">
-              <div className="font-display text-lg font-extrabold text-[#1E1B4B] tracking-tight leading-tight">
-                CareerOS
-              </div>
-              <div className="text-[11px] font-medium text-[#4F46E5] truncate">
-                Your AI Career Companion
-              </div>
+        <div className="p-4 space-y-5">
+          {/* Centered Brand Identity */}
+          <div className="flex flex-col items-center text-center pt-2 pb-1">
+            <CareerOSRocketLogo className="w-11 h-11 mb-2" />
+            <div className="font-display text-xl font-extrabold text-[#1E1B4B] tracking-tight leading-none">
+              Career<span className="text-[#5B4DF0]">OS</span>
+            </div>
+            <div className="text-[11px] font-medium text-[#64748B] mt-1">
+              Your AI Career Companion
             </div>
           </div>
 
@@ -492,13 +490,13 @@ export default function App() {
                   type="button"
                   onClick={() => handleNavigate(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all whitespace-nowrap ${
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-gradient-to-r from-[#EEF2FF] to-[#F3E8FF] text-[#312E81] font-semibold shadow-xs'
-                      : 'text-[#475569] hover:bg-[#F5F7FF] hover:text-[#1E1B4B]'
+                      ? 'bg-gradient-to-r from-[#6C5DF6] via-[#897CF9] to-[#EDE9FE]/55 text-white font-semibold shadow-[0_8px_18px_-8px_rgba(91,77,240,0.55)]'
+                      : 'text-[#5B6082] hover:bg-[#EEF2FF]/70 hover:text-[#1E1B4B]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#4F46E5]' : ''}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#7B809A]'}`} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -506,16 +504,20 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Sidebar Motivational Card */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#EEF2FF] via-[#F3E8FF] to-[#E0F2FE] border border-[#C7D2FE]/70 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#312E81]">
-            <Sparkles className="w-3.5 h-3.5 text-[#4F46E5]" />
-            Dream Big. Achieve More.
+        {/* Sidebar Motivational Card with Soft Lavender Wave */}
+        <div className="relative p-5 pt-6 bg-gradient-to-b from-[#F5F3FF]/70 via-[#E8E2FF] to-[#D6CCFF] border-t border-white/70 text-center space-y-2">
+          <div className="flex justify-center">
+            <TrophyEmblemVisual className="w-8 h-8" />
           </div>
-          <p className="text-[11px] text-[#475569] leading-relaxed">
+          <div className="text-xs font-extrabold text-[#1E1B4B] leading-snug">
+            Dream Big.
+            <br />
+            Achieve More.
+          </div>
+          <p className="text-[10px] text-[#475569] leading-relaxed">
             {state.profile.academicLevel === '12th_mpc'
-              ? 'Steady curiosity twice a week keeps learning joyful and stress-free.'
-              : 'One focused topic and reflection today moves your engineering path forward.'}
+              ? 'Calm 2-day weekly rhythm'
+              : 'Keep building daily momentum'}
           </p>
         </div>
       </aside>
@@ -531,15 +533,10 @@ export default function App() {
             <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <img
-                    src="/src/assets/images/mentor_emblem_1796283426190.jpg"
-                    alt="CareerOS logo"
-                    referrerPolicy="no-referrer"
-                    className="w-9 h-9 rounded-xl object-cover border border-[#C7D2FE]"
-                  />
+                  <CareerOSRocketLogo className="w-9 h-9" />
                   <div>
                     <div className="font-bold text-base text-[#1E1B4B]">CareerOS</div>
-                    <div className="text-[11px] text-[#4F46E5]">Your AI Career Companion</div>
+                    <div className="text-[11px] text-[#5B4DF0]">Your AI Career Companion</div>
                   </div>
                 </div>
                 <button
@@ -561,9 +558,9 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => handleNavigate(item.id)}
-                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium ${
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-medium ${
                         active
-                          ? 'bg-[#EEF2FF] text-[#312E81] font-semibold'
+                          ? 'bg-gradient-to-r from-[#6C5DF6] to-[#897CF9] text-white font-semibold'
                           : 'text-[#475569] hover:bg-[#F8FAFF]'
                       }`}
                     >
@@ -575,9 +572,10 @@ export default function App() {
               </nav>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#F5F7FF] border border-[#E0E7FF] text-xs text-[#312E81]">
+            <div className="p-4 rounded-2xl bg-gradient-to-b from-[#F5F3FF] to-[#DFD6FF] text-center text-xs text-[#1E1B4B]">
+              <TrophyEmblemVisual className="w-7 h-7 mx-auto mb-1" />
               <p className="font-bold">Dream Big. Achieve More.</p>
-              <p className="text-[#64748B] mt-0.5">
+              <p className="text-[#475569] mt-0.5">
                 {ACADEMIC_LEVEL_LABELS[state.profile.academicLevel]}
               </p>
             </div>
@@ -586,33 +584,33 @@ export default function App() {
       )}
 
       {/* Main Column + Right Assistant */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-[#F4F7FF]/85 backdrop-blur-md border-b border-[#E0E7FF] px-4 sm:px-6 py-3">
-          <div className="flex items-center justify-between gap-3">
+        <header className="shrink-0 sticky top-0 z-30 px-4 sm:px-6 pt-3.5 pb-2.5">
+          <div className="flex items-center justify-between gap-3 max-w-[1440px] mx-auto">
             <div className="flex items-center gap-2.5 flex-1 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open navigation menu"
-                className="lg:hidden p-2 rounded-xl bg-white border border-[#E0E7FF] text-[#312E81]"
+                className="lg:hidden p-2 rounded-full bg-white/90 border border-white shadow-xs text-[#312E81]"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
-              {/* Search Trigger */}
+              {/* Floating Pill Search Trigger */}
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search skills, courses, and opportunities"
-                className="flex items-center justify-between gap-3 w-full max-w-md px-3.5 py-2 rounded-full bg-white border border-[#E0E7FF] hover:border-[#A5B4FC] text-left text-xs sm:text-sm text-[#64748B] transition-colors"
+                className="flex items-center justify-between gap-3 w-full max-w-md px-4 py-2 rounded-full bg-white/85 backdrop-blur-md border border-white shadow-[0_8px_22px_-12px_rgba(91,77,240,0.22)] hover:bg-white text-left text-xs sm:text-sm text-[#64748B] transition-colors"
               >
                 <span className="flex items-center gap-2 truncate">
-                  <Search className="w-4 h-4 text-[#6366F1] shrink-0" />
-                  <span className="truncate">Search skills, courses, opportunities...</span>
+                  <Search className="w-4 h-4 text-[#5B4DF0] shrink-0" />
+                  <span className="truncate">Search for skills, courses, or opportunities...</span>
                 </span>
-                <kbd className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-[#F1F5FF] border border-[#C7D2FE] text-[10px] font-mono font-semibold text-[#4338CA] shrink-0">
-                  Ctrl+K
+                <kbd className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-[#F1F3FF] border border-[#E0E7FF] text-[10px] font-mono font-semibold text-[#4338CA] shrink-0">
+                  Ctrl + K
                 </kbd>
               </button>
             </div>
@@ -623,9 +621,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setMobileMentorDrawerOpen(true)}
-                  className="xl:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold bg-[#EEF2FF] text-[#312E81] border border-[#C7D2FE]"
+                  className="xl:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold bg-white/90 text-[#312E81] border border-white shadow-xs"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#4F46E5]" />
+                  <MessageCircle className="w-3.5 h-3.5 text-[#5B4DF0]" />
                   <span>Mentor</span>
                 </button>
               )}
@@ -637,11 +635,11 @@ export default function App() {
                   onClick={() => setNotifOpen((v) => !v)}
                   aria-label={`Notifications (${unreadCount} unread)`}
                   aria-expanded={notifOpen}
-                  className="relative p-2.5 rounded-full bg-white border border-[#E0E7FF] text-[#312E81] hover:border-[#A5B4FC] transition-colors"
+                  className="relative p-2.5 rounded-full bg-white/90 backdrop-blur-md border border-white shadow-xs text-[#312E81] hover:bg-white transition-colors"
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#4F46E5] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                       {unreadCount}
                     </span>
                   )}
@@ -657,19 +655,16 @@ export default function App() {
                 />
               </div>
 
-              {/* Student Profile Button */}
+              {/* Circular Purple Student Avatar Button */}
               <button
                 type="button"
                 onClick={() => handleNavigate('settings')}
-                className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-white border border-[#E0E7FF] hover:border-[#A5B4FC] transition-colors"
+                className="flex items-center gap-2 p-0.5 sm:pr-3 rounded-full bg-white/90 backdrop-blur-md border border-white shadow-xs hover:bg-white transition-colors"
                 aria-label="Open student profile settings"
               >
-                <img
-                  src="/src/assets/images/student_avatar_default_1796283427582.jpg"
-                  alt={state.profile.name || 'Student avatar'}
-                  referrerPolicy="no-referrer"
-                  className="w-7 h-7 rounded-full object-cover"
-                />
+                <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#7C6AF6] to-[#5B4DF0] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  {studentInitial}
+                </span>
                 <span className="hidden sm:inline text-xs font-semibold text-[#1E1B4B] max-w-[110px] truncate">
                   {state.profile.name || 'Student'}
                 </span>
@@ -678,104 +673,120 @@ export default function App() {
           </div>
         </header>
 
-        {/* Body Grid: Central Page + Persistent Right Mentor Panel */}
-        <div className="flex-1 flex gap-6 p-4 sm:p-6 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
-          <main className="flex-1 min-w-0">
-            {activePage === 'home' && (
-              <HomeDashboard
-                state={state}
-                onNavigate={handleNavigate}
-                onToggleSaveOpportunity={handleToggleSaveOpp}
-                onAskMentorPrompt={(prompt) => {
-                  setPendingMentorPrompt(prompt);
-                  if (window.innerWidth < 1280) {
-                    setMobileMentorDrawerOpen(true);
+        {/* Scrollable Body Grid (above bottom bar on <lg, normal flow on lg+) */}
+        <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-visible">
+          <div className="flex gap-5 p-4 sm:p-6 pt-2 pb-8 max-w-[1440px] w-full mx-auto">
+            <main className="flex-1 min-w-0">
+              {activePage === 'home' && (
+                <HomeDashboard
+                  state={state}
+                  onNavigate={handleNavigate}
+                  onToggleSaveOpportunity={handleToggleSaveOpp}
+                  onAskMentorPrompt={(prompt) => {
+                    setPendingMentorPrompt(prompt);
+                    setDesktopMentorMinimized(false);
+                    if (window.innerWidth < 1280) {
+                      setMobileMentorDrawerOpen(true);
+                    }
+                  }}
+                />
+              )}
+              {activePage === 'roadmap' && (
+                <RoadmapView
+                  state={state}
+                  onOpenTopicInLearn={(topicId) => handleNavigate('learn', topicId)}
+                  onToggleSubtopic={handleToggleSubtopic}
+                  onChangePath={(pid) => handleChangePath(pid)}
+                  onOpenDiscovery={() => setDiscoveryOpen(true)}
+                />
+              )}
+              {activePage === 'learn' && (
+                <LearnView
+                  state={state}
+                  selectedTopicId={selectedTopicId}
+                  geminiConfigured={geminiConfigured}
+                  onSelectTopic={(id) => setSelectedTopicId(id)}
+                  onToggleSubtopic={handleToggleSubtopic}
+                  onCompleteActivity={handleCompleteActivity}
+                  onSaveQuizResult={handleSaveQuizResult}
+                  onNavigateToRoadmap={() => handleNavigate('roadmap')}
+                />
+              )}
+              {activePage === 'opportunities' && (
+                <OpportunitiesView
+                  state={state}
+                  initialSelectedId={selectedOppId}
+                  onToggleSave={handleToggleSaveOpp}
+                  onToggleApplied={handleToggleAppliedOpp}
+                />
+              )}
+              {activePage === 'progress' && (
+                <TrackProgressView state={state} onNavigate={handleNavigate} />
+              )}
+              {activePage === 'ask' && (
+                <MentorPanel
+                  state={state}
+                  geminiConfigured={geminiConfigured}
+                  variant="full"
+                  pendingPrompt={pendingMentorPrompt}
+                  onConsumePendingPrompt={() => setPendingMentorPrompt(null)}
+                  onSendMessage={handleSendMentorMessage}
+                  onClearHistory={() =>
+                    setState((prev) => ({ ...prev, mentorMessages: [] }))
                   }
-                }}
-              />
-            )}
-            {activePage === 'roadmap' && (
-              <RoadmapView
-                state={state}
-                onOpenTopicInLearn={(topicId) => handleNavigate('learn', topicId)}
-                onToggleSubtopic={handleToggleSubtopic}
-                onChangePath={(pid) => handleChangePath(pid)}
-                onOpenDiscovery={() => setDiscoveryOpen(true)}
-              />
-            )}
-            {activePage === 'learn' && (
-              <LearnView
-                state={state}
-                selectedTopicId={selectedTopicId}
-                geminiConfigured={geminiConfigured}
-                onSelectTopic={(id) => setSelectedTopicId(id)}
-                onToggleSubtopic={handleToggleSubtopic}
-                onCompleteActivity={handleCompleteActivity}
-                onSaveQuizResult={handleSaveQuizResult}
-                onNavigateToRoadmap={() => handleNavigate('roadmap')}
-              />
-            )}
-            {activePage === 'opportunities' && (
-              <OpportunitiesView
-                state={state}
-                initialSelectedId={selectedOppId}
-                onToggleSave={handleToggleSaveOpp}
-                onToggleApplied={handleToggleAppliedOpp}
-              />
-            )}
-            {activePage === 'progress' && (
-              <TrackProgressView state={state} onNavigate={handleNavigate} />
-            )}
-            {activePage === 'ask' && (
-              <MentorPanel
-                state={state}
-                geminiConfigured={geminiConfigured}
-                variant="full"
-                pendingPrompt={pendingMentorPrompt}
-                onConsumePendingPrompt={() => setPendingMentorPrompt(null)}
-                onSendMessage={handleSendMentorMessage}
-                onClearHistory={() =>
-                  setState((prev) => ({ ...prev, mentorMessages: [] }))
-                }
-                onNavigate={handleNavigate}
-                isSending={mentorSending}
-                errorBanner={mentorError}
-              />
-            )}
-            {activePage === 'settings' && (
-              <SettingsView
-                state={state}
-                geminiConfigured={geminiConfigured}
-                onUpdateProfile={handleUpdateSettingsProfile}
-                onResetDemoData={handleResetDemoData}
-              />
-            )}
-          </main>
+                  onNavigate={handleNavigate}
+                  isSending={mentorSending}
+                  errorBanner={mentorError}
+                />
+              )}
+              {activePage === 'settings' && (
+                <SettingsView
+                  state={state}
+                  geminiConfigured={geminiConfigured}
+                  onUpdateProfile={handleUpdateSettingsProfile}
+                  onResetDemoData={handleResetDemoData}
+                />
+              )}
+            </main>
 
-          {/* Persistent Right Mentor Panel on Desktop (hidden when already on Ask CareerOS full page) */}
-          {activePage !== 'ask' && (
-            <aside
-              aria-label="CareerOS Mentor panel"
-              className="hidden xl:block w-88 shrink-0 sticky top-20 h-[calc(100vh-6.5rem)]"
-            >
-              <MentorPanel
-                state={state}
-                geminiConfigured={geminiConfigured}
-                variant="sidebar"
-                pendingPrompt={pendingMentorPrompt}
-                onConsumePendingPrompt={() => setPendingMentorPrompt(null)}
-                onSendMessage={handleSendMentorMessage}
-                onClearHistory={() =>
-                  setState((prev) => ({ ...prev, mentorMessages: [] }))
-                }
-                onNavigate={handleNavigate}
-                isSending={mentorSending}
-                errorBanner={mentorError}
-              />
-            </aside>
-          )}
+            {/* Persistent Right Mentor Panel on Desktop */}
+            {activePage !== 'ask' && !desktopMentorMinimized && (
+              <aside
+                aria-label="CareerOS Mentor panel"
+                className="hidden xl:block w-84 shrink-0 sticky top-20 h-[calc(100vh-6.5rem)]"
+              >
+                <MentorPanel
+                  state={state}
+                  geminiConfigured={geminiConfigured}
+                  variant="sidebar"
+                  pendingPrompt={pendingMentorPrompt}
+                  onConsumePendingPrompt={() => setPendingMentorPrompt(null)}
+                  onSendMessage={handleSendMentorMessage}
+                  onClearHistory={() =>
+                    setState((prev) => ({ ...prev, mentorMessages: [] }))
+                  }
+                  onNavigate={handleNavigate}
+                  onMinimize={() => setDesktopMentorMinimized(true)}
+                  isSending={mentorSending}
+                  errorBanner={mentorError}
+                />
+              </aside>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Cute Floating Robot Launcher when desktop chat is minimized */}
+      {activePage !== 'ask' && desktopMentorMinimized && (
+        <button
+          type="button"
+          onClick={() => setDesktopMentorMinimized(false)}
+          aria-label="Open CareerOS AI Mentor chat"
+          className="hidden xl:flex fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-gradient-to-br from-[#6C5DF6] to-[#8B7FF9] p-1 shadow-[0_12px_28px_-6px_rgba(91,77,240,0.6)] border-2 border-white items-center justify-center hover:scale-105 transition-transform"
+        >
+          <CuteRobotAgent className="w-11 h-11" />
+        </button>
+      )}
 
       {/* Tablet / Mobile Mentor Drawer */}
       {mobileMentorDrawerOpen && activePage !== 'ask' && (
@@ -784,7 +795,7 @@ export default function App() {
             className="fixed inset-0 bg-[#1E1B4B]/30"
             onClick={() => setMobileMentorDrawerOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-md h-full bg-[#F4F7FF] p-3 flex flex-col">
+          <div className="relative z-10 w-full max-w-md h-full bg-[#EDF2FF] p-3 flex flex-col">
             <div className="flex justify-end pb-2">
               <button
                 type="button"
@@ -819,10 +830,10 @@ export default function App() {
         </div>
       )}
 
-      {/* Compact Mobile Bottom Nav */}
+      {/* Non-overlapping Compact Mobile Bottom Nav */}
       <nav
         aria-label="Mobile quick navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E0E7FF] px-2 py-1.5 flex items-center justify-around"
+        className="lg:hidden shrink-0 bg-white/95 backdrop-blur-md border-t border-[#E0E7FF] px-2 py-1.5 flex items-center justify-around"
       >
         {(
           [
@@ -841,7 +852,7 @@ export default function App() {
               type="button"
               onClick={() => handleNavigate(tab.id)}
               className={`flex flex-col items-center justify-center px-2.5 py-1 rounded-xl text-[11px] font-medium min-w-[54px] ${
-                active ? 'text-[#4F46E5] font-bold' : 'text-[#64748B]'
+                active ? 'text-[#5B4DF0] font-bold' : 'text-[#64748B]'
               }`}
             >
               <Icon className="w-4 h-4 mb-0.5" />

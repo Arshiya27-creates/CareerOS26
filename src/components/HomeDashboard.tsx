@@ -1,17 +1,15 @@
 import React from 'react';
 import {
   ArrowRight,
-  Award,
   Bookmark,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  CircleDot,
-  Clock,
+  Briefcase,
+  Check,
   Compass,
   Lock,
-  PlayCircle,
-  Sparkles,
+  Pencil,
+  Star,
+  Target,
+  Zap,
 } from 'lucide-react';
 import {
   ACADEMIC_LEVEL_LABELS,
@@ -19,8 +17,13 @@ import {
   CAREER_PATHS,
   SAMPLE_OPPORTUNITIES,
 } from '../data/careerContent';
-import type { AppState, NavPage, TopicStatus } from '../types';
+import type { AppState, NavPage } from '../types';
 import { computeDerivedStats, isOpportunityExpired } from '../utils/storage';
+import {
+  AchievementMedalVisual,
+  CuteRobotAgent,
+  NextStepLaptopVisual,
+} from './CuteAgentIllustrations';
 
 interface HomeDashboardProps {
   state: AppState;
@@ -36,38 +39,21 @@ function getTimeGreeting(): string {
   return 'Good evening';
 }
 
-function getStatusBadge(status: TopicStatus) {
-  switch (status) {
-    case 'completed':
-      return {
-        label: 'Completed',
-        icon: CheckCircle2,
-        cls: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
-      };
-    case 'quiz_due':
-      return {
-        label: 'Quiz due',
-        icon: Sparkles,
-        cls: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
-      };
-    case 'in_progress':
-      return {
-        label: 'In progress',
-        icon: PlayCircle,
-        cls: 'bg-[#EEF2FF] text-[#3730A3] border-[#C7D2FE]',
-      };
-    case 'ready':
-      return {
-        label: 'Ready',
-        icon: CircleDot,
-        cls: 'bg-[#E0F2FE] text-[#075985] border-[#BAE6FD]',
-      };
+function getVisualBadgesForPath(pathId: AppState['profile']['selectedPathId']): string[] {
+  switch (pathId) {
+    case 'ai_ml':
+    case 'data_science':
+      return ['PY', 'ML', 'SQL'];
+    case 'iot_robotics':
+      return ['IOT', 'PWM', 'C++'];
+    case 'cybersecurity':
+      return ['TLS', 'NET', 'SEC'];
+    case 'cloud_devops':
+      return ['CLI', 'CI', 'APP'];
+    case 'tech_explorer':
+      return ['CSE', 'AI', 'IOT'];
     default:
-      return {
-        label: 'Locked',
-        icon: Lock,
-        cls: 'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]',
-      };
+      return ['HTML', 'CSS', 'JS'];
   }
 }
 
@@ -89,52 +75,81 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const unlockedAchievements = ACHIEVEMENTS.filter((a) =>
     state.earnedAchievementIds.includes(a.id)
   );
-  const nextAchievement = ACHIEVEMENTS.find((a) => !state.earnedAchievementIds.includes(a.id));
+  const latestAchievement = unlockedAchievements[0] || null;
 
-  const motivationalLine = isMpc
-    ? 'Small, curious steps twice a week build lasting confidence without crowding board prep.'
-    : 'Consistent small milestones compound faster than cramming—focus on one clear topic today.';
+  // Flatten first 4 roadmap topics for the 4-node horizontal roadmap preview
+  const roadmapPreviewTopics = state.stages.flatMap((s) => s.topics).slice(0, 4);
+
+  const heroSubtitle = isMpc
+    ? `Exploring ${pathMeta.shortTitle} at a calm ${profile.studyDaysPerWeek}-day weekly pace.`
+    : 'Ready to take another step towards your dream career?';
 
   return (
-    <div className="space-y-6">
-      {/* Hero / Welcome Card */}
+    <div className="space-y-5">
+      {/* Hero Banner + Cute AI Agent Mascot */}
       <section
         aria-label="Welcome and progress overview"
-        className="careeros-surface relative overflow-hidden rounded-3xl border border-[#E0E7FF] bg-gradient-to-br from-white via-[#F7F9FF] to-[#EFEAFF] p-6 sm:p-7 shadow-[0_12px_32px_-20px_rgba(79,70,229,0.22)]"
+        className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
       >
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-center">
-          <div className="xl:col-span-8 space-y-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#4338CA]">
-              <span>{ACADEMIC_LEVEL_LABELS[profile.academicLevel]}</span>
-              {!isMpc && profile.branch && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{profile.branch}</span>
-                </>
-              )}
-              <span aria-hidden="true">·</span>
-              <span>{pathMeta.title}</span>
-            </div>
+        <div className="lg:col-span-9 relative overflow-hidden rounded-[28px] border border-white/90 bg-gradient-to-r from-white/85 via-[#E4ECFF]/90 to-[#C8C1FF]/85 backdrop-blur-md p-6 sm:p-7 shadow-[0_16px_40px_-20px_rgba(91,77,240,0.28)]">
+          {/* Subtle decorative rising graph shapes matching screenshot */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 260 180"
+            className="pointer-events-none absolute right-2 bottom-0 w-56 h-40 opacity-25 text-[#6C5DF6]"
+            fill="none"
+          >
+            <rect x="64" y="108" width="28" height="68" rx="8" fill="currentColor" fillOpacity="0.25" />
+            <rect x="112" y="76" width="28" height="100" rx="8" fill="currentColor" fillOpacity="0.32" />
+            <rect x="160" y="46" width="28" height="130" rx="8" fill="currentColor" fillOpacity="0.4" />
+            <path
+              d="M36 122L98 84L142 94L214 26M214 26H182M214 26V58"
+              stroke="currentColor"
+              strokeWidth="12"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
 
+          <div className="relative z-10 space-y-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#1E1B4B] tracking-tight">
-                {getTimeGreeting()}, {profile.name || 'Student'}
-              </h1>
-              <p className="mt-1.5 text-sm sm:text-base text-[#334155] leading-relaxed max-w-2xl">
-                {profile.careerGoal
-                  ? `Goal: ${profile.careerGoal}`
-                  : pathMeta.tagline}
+              <p className="text-xs font-semibold text-[#5B4DF0] mb-1">
+                {ACADEMIC_LEVEL_LABELS[profile.academicLevel]}
+                {!isMpc && profile.branch ? ` · ${profile.branch}` : ''} · {pathMeta.shortTitle}
               </p>
-              <p className="mt-1 text-xs sm:text-sm text-[#64748B]">{motivationalLine}</p>
+              <h1 className="text-2xl sm:text-[30px] font-extrabold text-[#1E1B4B] tracking-tight leading-tight">
+                {getTimeGreeting()}, {profile.name || 'Student'}!
+              </h1>
+              <p className="mt-1 text-sm sm:text-base text-[#312E81]/85">{heroSubtitle}</p>
             </div>
 
-            {/* Real Progress + Cadence Strip */}
-            <div className="pt-2 space-y-2.5 max-w-xl">
-              <div className="flex items-center justify-between text-xs sm:text-sm">
-                <span className="font-semibold text-[#1E1B4B]">
-                  Roadmap completion ({stats.completedTopics} of {stats.totalTopics} topics)
+            {/* Frosted Goal Pill */}
+            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/85 backdrop-blur-sm border border-white shadow-xs max-w-full">
+              <span className="w-6 h-6 rounded-full bg-[#EEF2FF] text-[#5B4DF0] flex items-center justify-center shrink-0">
+                <Target className="w-3.5 h-3.5" />
+              </span>
+              <span className="text-xs sm:text-sm text-[#1E1B4B] truncate">
+                <strong className="font-bold">Your Goal:</strong>{' '}
+                {profile.careerGoal || pathMeta.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('settings')}
+                aria-label="Edit your career goal"
+                className="p-1 rounded-full text-[#5B4DF0] hover:bg-[#EEF2FF] transition-colors shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Frosted Progress Card */}
+            <div className="rounded-2xl bg-white/75 backdrop-blur-sm border border-white/90 px-4 py-3 space-y-2 max-w-xl shadow-xs">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1E1B4B]">
+                <span>
+                  Your Learning Progress ({stats.completedTopics}/{stats.totalTopics} topics ·{' '}
+                  {stats.streakValue} {stats.streakUnitLabel})
                 </span>
-                <span className="font-mono font-semibold text-[#4F46E5] tabular-nums">
+                <span className="font-mono font-bold text-[#312E81] tabular-nums">
                   {stats.progressPercent}%
                 </span>
               </div>
@@ -144,265 +159,268 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 aria-valuenow={stats.progressPercent}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Overall roadmap completion"
+                aria-label="Your learning progress"
               >
                 <div
-                  className="h-full bg-gradient-to-r from-[#4F46E5] to-[#8B5CF6] rounded-full transition-all duration-200"
+                  className="h-full rounded-full bg-gradient-to-r from-[#5B4DF0] via-[#7C6AF6] to-[#9F8FFA] transition-all duration-200"
                   style={{ width: `${stats.progressPercent}%` }}
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#475569] pt-1">
-                <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <Calendar className="w-3.5 h-3.5 text-[#6366F1]" />
-                  <strong>{stats.streakValue}</strong> {stats.streakUnitLabel}
-                </span>
-                <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <Clock className="w-3.5 h-3.5 text-[#6366F1]" />
-                  {stats.totalMinutesCompleted} min learned
-                </span>
-                {stats.averageQuizPercent !== null && (
-                  <span className="inline-flex items-center gap-1.5 tabular-nums">
-                    <Award className="w-3.5 h-3.5 text-[#6366F1]" />
-                    {stats.averageQuizPercent}% avg quiz
-                  </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Cute Little AI Agent + Speech Bubble */}
+        <div className="lg:col-span-3 flex lg:flex-col items-center justify-center gap-3 lg:gap-1">
+          <div className="relative bg-white/95 backdrop-blur-sm border border-white rounded-2xl px-4 py-2.5 shadow-[0_12px_28px_-14px_rgba(91,77,240,0.3)] text-center max-w-[200px]">
+            <p className="text-xs font-bold text-[#1E1B4B] leading-snug">
+              Let’s build your future together!
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onAskMentorPrompt(
+                stats.nextRecommendedTopic
+                  ? `Explain "${stats.nextRecommendedTopic.topic.title}" simply and tell me how to start.`
+                  : 'Review my roadmap and suggest what to explore next.'
+              )
+            }
+            aria-label="Ask CareerOS AI companion"
+            className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C5DF6] rounded-full transition-transform hover:-translate-y-0.5"
+          >
+            <CuteRobotAgent className="w-28 h-28 sm:w-32 sm:h-32 lg:w-36 lg:h-36 drop-shadow-md" />
+          </button>
+        </div>
+      </section>
+
+      {/* Middle Row: Your Next Step + Your Career Roadmap */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Your Next Step */}
+        <section
+          aria-labelledby="next-step-heading"
+          className="careeros-surface careeros-glass lg:col-span-6 rounded-[26px] p-5 sm:p-6 flex flex-col justify-between gap-4"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#6C5DF6] to-[#8B7FF9] text-white flex items-center justify-center shadow-xs">
+              <Zap className="w-3.5 h-3.5" />
+            </span>
+            <h2 id="next-step-heading" className="text-base font-bold text-[#1E1B4B]">
+              Your Next Step
+            </h2>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <NextStepLaptopVisual
+              badges={getVisualBadgesForPath(profile.selectedPathId)}
+              className="w-36 h-28 shrink-0"
+            />
+            <div className="space-y-2 text-center sm:text-left flex-1 min-w-0">
+              {stats.nextRecommendedTopic ? (
+                <>
+                  <h3 className="text-base sm:text-lg font-bold text-[#1E1B4B] leading-snug">
+                    {stats.nextRecommendedTopic.topic.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed line-clamp-2">
+                    {stats.nextRecommendedTopic.topic.description}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-base sm:text-lg font-bold text-[#1E1B4B]">
+                    All Roadmap Topics Complete!
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#475569]">
+                    Great job finishing your {pathMeta.shortTitle} track. Check your progress or explore another path.
+                  </p>
+                </>
+              )}
+
+              <div className="pt-1">
+                {stats.nextRecommendedTopic ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('learn', stats.nextRecommendedTopic?.topic.id)}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#6C5DF6] to-[#8B7FF9] hover:from-[#5B4DF0] hover:to-[#7C6AF6] shadow-[0_8px_20px_-8px_rgba(91,77,240,0.6)] transition-all"
+                  >
+                    <span>
+                      {stats.nextRecommendedTopic.topic.status === 'quiz_due'
+                        ? 'Take Topic Quiz'
+                        : 'Start Learning'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('progress')}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#6C5DF6] to-[#8B7FF9]"
+                  >
+                    <span>View Progress</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
                 )}
               </div>
             </div>
           </div>
-
-          <div className="xl:col-span-4">
-            <div className="rounded-2xl overflow-hidden border border-[#E0E7FF] bg-white/80">
-              <img
-                src="/src/assets/images/hero_career_companion_1796283426004.jpg"
-                alt="CareerOS ascending pathway visual"
-                referrerPolicy="no-referrer"
-                className="w-full h-36 sm:h-40 object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Two-Column Core: Your Next Step + Your Career Roadmap Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Your Next Step */}
-        <section
-          aria-labelledby="next-step-heading"
-          className="careeros-surface lg:col-span-5 rounded-3xl border border-[#E0E7FF] bg-white p-6 flex flex-col justify-between shadow-[0_8px_24px_-18px_rgba(67,56,202,0.16)]"
-        >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="next-step-heading" className="text-base font-bold text-[#1E1B4B]">
-                Your Next Step
-              </h2>
-              {stats.nextRecommendedTopic && (
-                <span className="text-xs font-medium text-[#4F46E5] tabular-nums">
-                  ~{stats.nextRecommendedTopic.topic.estimatedMinutes} min
-                </span>
-              )}
-            </div>
-
-            {stats.nextRecommendedTopic ? (
-              <div className="space-y-2.5">
-                <p className="text-xs font-medium text-[#64748B]">
-                  {stats.nextRecommendedTopic.stageTitle}
-                </p>
-                <h3 className="text-lg font-bold text-[#1E1B4B] leading-snug">
-                  {stats.nextRecommendedTopic.topic.title}
-                </h3>
-                <p className="text-sm text-[#475569] leading-relaxed">
-                  {stats.nextRecommendedTopic.topic.description}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <h3 className="text-lg font-bold text-[#1E1B4B]">
-                  All roadmap topics complete!
-                </h3>
-                <p className="text-sm text-[#475569]">
-                  You finished every topic in your current {pathMeta.shortTitle} roadmap. Review your progress or switch tracks anytime.
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            {stats.nextRecommendedTopic ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('learn', stats.nextRecommendedTopic?.topic.id)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] hover:from-[#4338CA] hover:to-[#6D28D9] transition-all"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  {stats.nextRecommendedTopic.topic.status === 'quiz_due'
-                    ? 'Take Topic Quiz'
-                    : 'Start Activity'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onAskMentorPrompt(
-                      `Explain "${stats.nextRecommendedTopic?.topic.title}" simply and tell me why it fits my ${ACADEMIC_LEVEL_LABELS[profile.academicLevel]} goal.`
-                    )
-                  }
-                  className="px-4 py-2.5 rounded-full text-xs font-semibold text-[#4338CA] bg-[#EEF2FF] hover:bg-[#E0E7FF] transition-colors"
-                >
-                  Ask mentor first
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onNavigate('progress')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-[#4F46E5] hover:bg-[#4338CA]"
-              >
-                View Track Progress
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
         </section>
 
-        {/* Your Career Roadmap Preview */}
+        {/* Your Career Roadmap */}
         <section
           aria-labelledby="roadmap-preview-heading"
-          className="careeros-surface lg:col-span-7 rounded-3xl border border-[#E0E7FF] bg-white p-6 shadow-[0_8px_24px_-18px_rgba(67,56,202,0.16)]"
+          className="careeros-surface careeros-glass lg:col-span-6 rounded-[26px] p-5 sm:p-6 flex flex-col justify-between gap-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-[#EEF2FF] text-[#6C5DF6] flex items-center justify-center">
+                <Compass className="w-4 h-4" />
+              </span>
               <h2 id="roadmap-preview-heading" className="text-base font-bold text-[#1E1B4B]">
                 Your Career Roadmap
               </h2>
-              <p className="text-xs text-[#64748B]">
-                {pathMeta.title} · Educational guidance (editable anytime)
-              </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('roadmap')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:text-[#312E81] px-3 py-1.5 rounded-full bg-[#F5F7FF] hover:bg-[#EEF2FF]"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B4DF0] hover:text-[#312E81] whitespace-nowrap"
             >
-              Full roadmap
+              <span>View Full Roadmap</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="space-y-4">
-            {state.stages.map((stage) => {
-              const done = stage.topics.filter((t) => t.status === 'completed').length;
-              return (
-                <div key={stage.id} className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#312E81]">{stage.title}</span>
-                    <span className="text-[#64748B] tabular-nums">
-                      {done}/{stage.topics.length} done
+          {/* Horizontal 4-node connected timeline matching screenshot */}
+          <div className="relative py-3">
+            <div
+              aria-hidden="true"
+              className="hidden sm:block absolute left-8 right-8 top-8 border-t-2 border-dashed border-[#C7C2FA]"
+            />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
+              {roadmapPreviewTopics.map((topic, idx) => {
+                const isDone = topic.status === 'completed';
+                const isCurrent =
+                  topic.status === 'ready' ||
+                  topic.status === 'in_progress' ||
+                  topic.status === 'quiz_due';
+
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => onNavigate('learn', topic.id)}
+                    className="flex flex-col items-center text-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C5DF6] rounded-2xl p-1"
+                  >
+                    <span
+                      className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold transition-transform group-hover:scale-105 ${
+                        isDone
+                          ? 'bg-gradient-to-br from-[#6C5DF6] to-[#8B7FF9] text-white shadow-sm'
+                          : isCurrent
+                          ? 'bg-gradient-to-br from-[#5B4DF0] to-[#7C6AF6] text-white ring-4 ring-[#E0DCFF]'
+                          : 'bg-[#EEF1FA] text-[#64748B] border border-[#CBD5E1]'
+                      }`}
+                    >
+                      {isDone ? (
+                        <Check className="w-4 h-4" />
+                      ) : isCurrent ? (
+                        idx + 1
+                      ) : (
+                        <Lock className="w-3.5 h-3.5" />
+                      )}
                     </span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {stage.topics.map((topic) => {
-                      const badge = getStatusBadge(topic.status);
-                      const Icon = badge.icon;
-                      return (
-                        <button
-                          key={topic.id}
-                          type="button"
-                          onClick={() => onNavigate('learn', topic.id)}
-                          className="text-left p-3 rounded-2xl border border-[#EEF2FF] bg-[#FAFBFF] hover:border-[#C7D2FE] hover:bg-white transition-colors"
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${badge.cls}`}
-                            >
-                              <Icon className="w-3 h-3" />
-                              {badge.label}
-                            </span>
-                            <span className="text-[11px] text-[#64748B] tabular-nums">
-                              {topic.estimatedMinutes}m
-                            </span>
-                          </div>
-                          <p className="text-xs font-semibold text-[#1E1B4B] line-clamp-1">
-                            {topic.title}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
+                    <span className="text-xs font-semibold text-[#1E1B4B] line-clamp-2 leading-snug">
+                      {topic.title}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          <p className="text-[11px] text-[#64748B]">
+            {pathMeta.title} · Educational guidance tailored for {ACADEMIC_LEVEL_LABELS[profile.academicLevel]}
+          </p>
         </section>
       </div>
 
-      {/* Bottom Row: Recommended Demo Opportunities + Achievements */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Bottom Row: Recommended Opportunities + Your Achievements */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Recommended Opportunities */}
         <section
           aria-labelledby="home-opps-heading"
-          className="careeros-surface lg:col-span-7 rounded-3xl border border-[#E0E7FF] bg-white p-6 shadow-[0_8px_24px_-18px_rgba(67,56,202,0.16)]"
+          className="careeros-surface careeros-glass lg:col-span-6 rounded-[26px] p-5 sm:p-6 space-y-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-[#EEF2FF] text-[#6C5DF6] flex items-center justify-center">
+                <Briefcase className="w-3.5 h-3.5" />
+              </span>
               <h2 id="home-opps-heading" className="text-base font-bold text-[#1E1B4B]">
                 Recommended Opportunities
               </h2>
-              <p className="text-xs text-[#64748B]">
-                Curated demo sample listings matched to {ACADEMIC_LEVEL_LABELS[profile.academicLevel]}
-              </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('opportunities')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:text-[#312E81] px-3 py-1.5 rounded-full bg-[#F5F7FF] hover:bg-[#EEF2FF]"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B4DF0] hover:text-[#312E81] whitespace-nowrap"
             >
-              Browse all
+              <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {relevantOpportunities.length === 0 ? (
-            <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] text-sm text-[#475569]">
-              No active sample opportunities match right now. Visit Opportunities to view all demo programs.
+            <div className="rounded-2xl bg-white/80 border border-[#E0E7FF] p-4 text-xs text-[#475569]">
+              No active sample opportunities match right now. Open Opportunities to view all demo programs.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {relevantOpportunities.map((opp) => {
+            <div className="space-y-2.5">
+              {relevantOpportunities.slice(0, 1).map((opp) => {
                 const saved = state.savedOpportunityIds.includes(opp.id);
                 return (
                   <div
                     key={opp.id}
-                    className="p-4 rounded-2xl border border-[#E0E7FF] bg-[#FAFBFF] flex flex-col justify-between gap-3"
+                    className="rounded-2xl bg-white/90 border border-[#E6E8FA] p-4 flex items-center justify-between gap-3 shadow-xs"
                   >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#4F46E5] font-medium">
-                        <span className="capitalize">{opp.category} · Demo sample</span>
-                        <button
-                          type="button"
-                          onClick={() => onToggleSaveOpportunity(opp.id)}
-                          aria-label={saved ? `Unsave ${opp.title}` : `Save ${opp.title}`}
-                          className={`p-1.5 rounded-full transition-colors ${
-                            saved
-                              ? 'bg-[#4F46E5] text-white'
-                              : 'bg-white text-[#64748B] hover:text-[#4F46E5] border border-[#E2E8F0]'
-                          }`}
-                        >
-                          <Bookmark className="w-3.5 h-3.5" />
-                        </button>
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#EEF2FF] to-[#E0F2FE] border border-[#C7D2FE] flex items-center justify-center text-[#5B4DF0] font-bold text-sm shrink-0">
+                        {opp.organization.slice(0, 2).toUpperCase()}
                       </div>
-                      <h3 className="text-sm font-bold text-[#1E1B4B] leading-snug">
-                        {opp.title}
-                      </h3>
-                      <p className="text-xs text-[#64748B]">{opp.organization}</p>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-[#1E1B4B] truncate">{opp.title}</h3>
+                        <p className="text-xs text-[#64748B] truncate">
+                          {opp.organization} · Demo Sample
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F1F5FF] text-[#4338CA] border border-[#E0E7FF]">
+                            {opp.isRemote ? 'Remote' : opp.location}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F3FF] text-[#5B4DF0] border border-[#E0E7FF] capitalize">
+                            {opp.category}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EEF2FF] text-xs">
-                      <span className="text-[#475569]">{opp.dateRangeLabel}</span>
+
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => onNavigate('opportunities')}
-                        className="font-semibold text-[#4F46E5] hover:underline whitespace-nowrap"
+                        onClick={() => onToggleSaveOpportunity(opp.id)}
+                        aria-label={saved ? `Unsave ${opp.title}` : `Save ${opp.title}`}
+                        className={`p-2 rounded-full border transition-colors ${
+                          saved
+                            ? 'bg-[#6C5DF6] text-white border-[#6C5DF6]'
+                            : 'bg-white text-[#64748B] border-[#E2E8F0] hover:text-[#5B4DF0]'
+                        }`}
                       >
-                        Details
+                        <Bookmark className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('opportunities', opp.id)}
+                        aria-label={`View ${opp.title}`}
+                        className="p-2 rounded-full bg-[#EEF2FF] text-[#5B4DF0] hover:bg-[#E0DCFF] transition-colors"
+                      >
+                        <ArrowRight className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -412,65 +430,52 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           )}
         </section>
 
-        {/* Achievements & Activity */}
+        {/* Your Achievements */}
         <section
           aria-labelledby="home-ach-heading"
-          className="careeros-surface lg:col-span-5 rounded-3xl border border-[#E0E7FF] bg-white p-6 shadow-[0_8px_24px_-18px_rgba(67,56,202,0.16)] flex flex-col justify-between"
+          className="careeros-surface careeros-glass lg:col-span-6 rounded-[26px] p-5 sm:p-6 space-y-3"
         >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="home-ach-heading" className="text-base font-bold text-[#1E1B4B]">
-                Real Achievements
-              </h2>
-              <span className="text-xs font-mono font-semibold text-[#4F46E5] tabular-nums">
-                {unlockedAchievements.length}/{ACHIEVEMENTS.length} earned
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-[#FEF3C7] text-[#D97706] flex items-center justify-center">
+                <Star className="w-3.5 h-3.5 fill-current" />
               </span>
+              <h2 id="home-ach-heading" className="text-base font-bold text-[#1E1B4B]">
+                Your Achievements
+              </h2>
             </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('progress')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B4DF0] hover:text-[#312E81] whitespace-nowrap"
+            >
+              <span>View All ({unlockedAchievements.length}/{ACHIEVEMENTS.length})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-            {unlockedAchievements.length > 0 ? (
-              <div className="space-y-2">
-                {unlockedAchievements.slice(0, 2).map((ach) => (
-                  <div
-                    key={ach.id}
-                    className="p-3 rounded-2xl bg-[#F5F7FF] border border-[#E0E7FF] flex items-start gap-3"
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0">
-                      <Award className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-[#1E1B4B]">{ach.title}</p>
-                      <p className="text-xs text-[#475569]">{ach.description}</p>
-                    </div>
-                  </div>
-                ))}
+          <div className="rounded-2xl bg-gradient-to-r from-[#F4F1FF] to-[#EEF2FF] border border-white p-4 flex items-center gap-4">
+            <AchievementMedalVisual className="w-14 h-14 shrink-0" />
+            {latestAchievement ? (
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-[#1E1B4B] truncate">
+                  {latestAchievement.title}
+                </h3>
+                <p className="text-xs text-[#475569] mt-0.5 leading-snug">
+                  {latestAchievement.description}
+                </p>
               </div>
             ) : (
-              <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-1.5">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[#1E1B4B]">
-                  <Compass className="w-4 h-4 text-[#4F46E5]" />
-                  No achievements unlocked yet
-                </div>
-                <p className="text-xs text-[#475569] leading-relaxed">
-                  Achievements are earned strictly from real completed lessons, quizzes, and planning actions—never pre-awarded.
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-[#1E1B4B]">
+                  First Milestone Awaits
+                </h3>
+                <p className="text-xs text-[#475569] mt-0.5 leading-snug">
+                  Complete your first learning activity or quiz to unlock a real achievement badge.
                 </p>
               </div>
             )}
-
-            {nextAchievement && (
-              <p className="text-xs text-[#64748B]">
-                Next milestone: <strong className="text-[#312E81]">{nextAchievement.title}</strong> —{' '}
-                {nextAchievement.criteriaText}.
-              </p>
-            )}
           </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('progress')}
-            className="mt-4 w-full py-2.5 rounded-full text-xs font-semibold text-[#4338CA] bg-[#EEF2FF] hover:bg-[#E0E7FF] transition-colors"
-          >
-            Open Track Progress & Streaks
-          </button>
         </section>
       </div>
     </div>
