@@ -1,0 +1,6 @@
+{
+  "name": "CareerOS — Your AI Career Companion",
+  "description": "A personalized AI career-guidance and learning companion for 12th Grade MPC and B.Tech (1st–3rd Year) students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
