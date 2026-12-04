@@ -26,89 +26,208 @@ export const CareerOSRocketLogo: React.FC<{ className?: string }> = ({ className
   </svg>
 );
 
-export const CuteRobotAgent: React.FC<{ className?: string }> = ({ className = 'w-36 h-36' }) => (
-  <svg viewBox="0 0 180 190" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} aria-hidden="true">
-    <defs>
-      <radialGradient id="robot-glow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#A5B4FC" stopOpacity="0.55" />
-        <stop offset="100%" stopColor="#A5B4FC" stopOpacity="0" />
-      </radialGradient>
-      <linearGradient id="robot-shell" x1="40" y1="25" x2="140" y2="155" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="65%" stopColor="#EEF2FF" />
-        <stop offset="100%" stopColor="#C7D2FE" />
-      </linearGradient>
-      <linearGradient id="robot-visor" x1="54" y1="54" x2="126" y2="108" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#1E1B4B" />
-        <stop offset="100%" stopColor="#312E81" />
-      </linearGradient>
-      <linearGradient id="robot-accent" x1="30" y1="50" x2="150" y2="130" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#818CF8" />
-        <stop offset="100%" stopColor="#A78BFA" />
-      </linearGradient>
-      <linearGradient id="robot-cyan" x1="65" y1="70" x2="115" y2="96" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#67E8F9" />
-        <stop offset="100%" stopColor="#38BDF8" />
-      </linearGradient>
-    </defs>
+export type MascotMood = 'happy' | 'waving' | 'thinking' | 'speaking';
 
-    {/* Soft shadow / halo */}
-    <ellipse cx="90" cy="170" rx="48" ry="11" fill="#818CF8" fillOpacity="0.22" />
-    <circle cx="90" cy="88" r="68" fill="url(#robot-glow)" />
+export const CuteRobotAgent: React.FC<{
+  className?: string;
+  mood?: MascotMood;
+  animate?: boolean;
+}> = ({ className = 'w-36 h-36', mood = 'happy', animate = true }) => {
+  const uid = React.useId().replace(/:/g, '');
+  const glowId = `robot-glow-${uid}`;
+  const shellId = `robot-shell-${uid}`;
+  const visorId = `robot-visor-${uid}`;
+  const accentId = `robot-accent-${uid}`;
+  const cyanId = `robot-cyan-${uid}`;
+  const icyId = `robot-icy-${uid}`;
 
-    {/* Top antenna */}
-    <rect x="87" y="18" width="6" height="14" rx="3" fill="#A5B4FC" />
-    <circle cx="90" cy="15" r="7" fill="#67E8F9" stroke="#FFFFFF" strokeWidth="2.5" />
+  const isWaving = mood === 'waving';
+  const isThinking = mood === 'thinking';
+  const isSpeaking = mood === 'speaking';
 
-    {/* Left waving arm */}
-    <g transform="rotate(-24 44 126)">
-      <rect x="26" y="96" width="16" height="36" rx="8" fill="url(#robot-shell)" stroke="#C7D2FE" strokeWidth="2" />
-      <circle cx="34" cy="94" r="9" fill="#E0E7FF" stroke="#A5B4FC" strokeWidth="2" />
-    </g>
+  return (
+    <svg
+      viewBox="0 0 180 190"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`${className} ${animate ? 'careeros-mascot-float' : ''}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#BAE6FD" stopOpacity="0.65" />
+          <stop offset="55%" stopColor="#C4B5FD" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#A5B4FC" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={shellId} x1="40" y1="25" x2="140" y2="155" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="58%" stopColor="#EFF6FF" />
+          <stop offset="100%" stopColor="#DDD6FE" />
+        </linearGradient>
+        <linearGradient id={icyId} x1="40" y1="40" x2="140" y2="160" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#E0F2FE" />
+          <stop offset="100%" stopColor="#C4B5FD" />
+        </linearGradient>
+        <linearGradient id={visorId} x1="54" y1="54" x2="126" y2="108" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1E1B4B" />
+          <stop offset="100%" stopColor="#312E81" />
+        </linearGradient>
+        <linearGradient id={accentId} x1="30" y1="50" x2="150" y2="130" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#818CF8" />
+          <stop offset="100%" stopColor="#A78BFA" />
+        </linearGradient>
+        <linearGradient id={cyanId} x1="65" y1="70" x2="115" y2="96" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#7DD3FC" />
+          <stop offset="100%" stopColor="#38BDF8" />
+        </linearGradient>
+      </defs>
 
-    {/* Right arm */}
-    <g transform="rotate(14 136 128)">
-      <rect x="136" y="114" width="16" height="32" rx="8" fill="url(#robot-shell)" stroke="#C7D2FE" strokeWidth="2" />
-      <circle cx="144" cy="146" r="8" fill="#E0E7FF" stroke="#A5B4FC" strokeWidth="2" />
-    </g>
+      {/* Soft shadow / icy-lavender halo */}
+      <ellipse cx="90" cy="171" rx="46" ry="10" fill="#818CF8" fillOpacity="0.2" />
+      <circle cx="90" cy="88" r="70" fill={`url(#${glowId})`} />
 
-    {/* Body */}
-    <rect x="58" y="115" width="64" height="46" rx="22" fill="url(#robot-shell)" stroke="#C7D2FE" strokeWidth="2" />
-    {/* Chest core */}
-    <circle cx="90" cy="138" r="13" fill="#EEF2FF" stroke="#C7D2FE" strokeWidth="1.5" />
-    <path d="M90 130L92.5 135.5L98 138L92.5 140.5L90 146L87.5 140.5L82 138L87.5 135.5L90 130Z" fill="#6C5DF6" />
+      {/* Top antenna */}
+      <rect x="87" y="18" width="6" height="14" rx="3" fill="#A5B4FC" />
+      <g className={animate && (isThinking || isSpeaking) ? 'careeros-mascot-antenna' : ''}>
+        <circle
+          cx="90"
+          cy="15"
+          r="7.5"
+          fill={isThinking ? '#C4B5FD' : '#67E8F9'}
+          stroke="#FFFFFF"
+          strokeWidth="2.5"
+        />
+      </g>
 
-    {/* Little feet */}
-    <rect x="65" y="154" width="18" height="12" rx="6" fill="#A5B4FC" />
-    <rect x="97" y="154" width="18" height="12" rx="6" fill="#A5B4FC" />
+      {/* Left arm (animated wave when waving) */}
+      <g
+        transform="rotate(-24 44 126)"
+        className={animate && isWaving ? 'careeros-mascot-wave' : ''}
+      >
+        <rect
+          x="26"
+          y="96"
+          width="16"
+          height="36"
+          rx="8"
+          fill={`url(#${shellId})`}
+          stroke="#C7D2FE"
+          strokeWidth="2"
+        />
+        <circle cx="34" cy="94" r="9" fill="#E0F2FE" stroke="#A5B4FC" strokeWidth="2" />
+      </g>
 
-    {/* Headphones */}
-    <rect x="33" y="62" width="14" height="34" rx="7" fill="url(#robot-accent)" stroke="#FFFFFF" strokeWidth="2" />
-    <rect x="133" y="62" width="14" height="34" rx="7" fill="url(#robot-accent)" stroke="#FFFFFF" strokeWidth="2" />
-    <path d="M44 65C44 40 136 40 136 65" stroke="#A5B4FC" strokeWidth="5" strokeLinecap="round" />
+      {/* Right arm */}
+      <g transform={isThinking ? 'rotate(-16 136 126)' : 'rotate(14 136 128)'}>
+        <rect
+          x="136"
+          y="114"
+          width="16"
+          height="32"
+          rx="8"
+          fill={`url(#${shellId})`}
+          stroke="#C7D2FE"
+          strokeWidth="2"
+        />
+        <circle cx="144" cy="146" r="8" fill="#E0F2FE" stroke="#A5B4FC" strokeWidth="2" />
+      </g>
 
-    {/* Head */}
-    <rect x="42" y="34" width="96" height="78" rx="34" fill="url(#robot-shell)" stroke="#FFFFFF" strokeWidth="3" />
+      {/* Body */}
+      <rect
+        x="58"
+        y="115"
+        width="64"
+        height="46"
+        rx="22"
+        fill={`url(#${shellId})`}
+        stroke="#C7D2FE"
+        strokeWidth="2"
+      />
+      {/* Chest core */}
+      <circle
+        cx="90"
+        cy="138"
+        r="13.5"
+        fill={`url(#${icyId})`}
+        stroke="#FFFFFF"
+        strokeWidth="1.5"
+        className={animate && (isSpeaking || isThinking) ? 'careeros-mascot-antenna' : ''}
+      />
+      <path
+        d="M90 130L92.5 135.5L98 138L92.5 140.5L90 146L87.5 140.5L82 138L87.5 135.5L90 130Z"
+        fill="#6C5DF6"
+      />
 
-    {/* Dark glowing visor */}
-    <rect x="52" y="48" width="76" height="50" rx="22" fill="url(#robot-visor)" />
-    {/* Visor reflection */}
-    <path d="M62 55C70 52 84 52 94 54" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="3" strokeLinecap="round" />
+      {/* Little feet */}
+      <rect x="65" y="154" width="18" height="12" rx="6" fill="#A5B4FC" />
+      <rect x="97" y="154" width="18" height="12" rx="6" fill="#A5B4FC" />
 
-    {/* Happy glowing cyan eyes */}
-    <path d="M66 72C68.5 66.5 75.5 66.5 78 72" stroke="url(#robot-cyan)" strokeWidth="4.2" strokeLinecap="round" />
-    <path d="M102 72C104.5 66.5 111.5 66.5 114 72" stroke="url(#robot-cyan)" strokeWidth="4.2" strokeLinecap="round" />
-    {/* Cute rosy cheeks */}
-    <ellipse cx="66" cy="80" rx="5" ry="2.8" fill="#F472B6" fillOpacity="0.45" />
-    <ellipse cx="114" cy="80" rx="5" ry="2.8" fill="#F472B6" fillOpacity="0.45" />
-    {/* Happy smile */}
-    <path d="M82 81C85 86 95 86 98 81" stroke="url(#robot-cyan)" strokeWidth="3.5" strokeLinecap="round" />
+      {/* Headphones */}
+      <rect x="33" y="62" width="14" height="34" rx="7" fill={`url(#${accentId})`} stroke="#FFFFFF" strokeWidth="2" />
+      <rect x="133" y="62" width="14" height="34" rx="7" fill={`url(#${accentId})`} stroke="#FFFFFF" strokeWidth="2" />
+      <path d="M44 65C44 40 136 40 136 65" stroke="#A5B4FC" strokeWidth="5" strokeLinecap="round" />
 
-    {/* Spark accent lines */}
-    <path d="M150 38L158 30" stroke="#818CF8" strokeWidth="3" strokeLinecap="round" />
-    <path d="M156 48L166 45" stroke="#60A5FA" strokeWidth="3" strokeLinecap="round" />
-  </svg>
-);
+      {/* Head */}
+      <rect
+        x="42"
+        y="34"
+        width="96"
+        height="78"
+        rx="34"
+        fill={`url(#${shellId})`}
+        stroke="#FFFFFF"
+        strokeWidth="3"
+      />
+
+      {/* Dark glowing visor */}
+      <rect x="52" y="48" width="76" height="50" rx="22" fill={`url(#${visorId})`} />
+      {/* Visor reflection */}
+      <path d="M62 55C70 52 84 52 94 54" stroke="#FFFFFF" strokeOpacity="0.24" strokeWidth="3" strokeLinecap="round" />
+
+      {/* Expressive glowing cyan eyes */}
+      <g className={animate && !isThinking ? 'careeros-mascot-blink' : ''}>
+        {isThinking ? (
+          <>
+            <circle cx="72" cy="70" r="4.8" fill={`url(#${cyanId})`} />
+            <circle cx="108" cy="70" r="4.8" fill={`url(#${cyanId})`} />
+            <circle cx="73.5" cy="68.5" r="1.5" fill="#FFFFFF" />
+            <circle cx="109.5" cy="68.5" r="1.5" fill="#FFFFFF" />
+          </>
+        ) : (
+          <>
+            <path d="M66 72C68.5 66.5 75.5 66.5 78 72" stroke={`url(#${cyanId})`} strokeWidth="4.2" strokeLinecap="round" />
+            <path d="M102 72C104.5 66.5 111.5 66.5 114 72" stroke={`url(#${cyanId})`} strokeWidth="4.2" strokeLinecap="round" />
+          </>
+        )}
+      </g>
+
+      {/* Cute rosy cheeks */}
+      <ellipse cx="66" cy="80" rx="5" ry="2.8" fill="#F472B6" fillOpacity="0.45" />
+      <ellipse cx="114" cy="80" rx="5" ry="2.8" fill="#F472B6" fillOpacity="0.45" />
+
+      {/* Mouth expression */}
+      {isThinking ? (
+        <circle cx="90" cy="82" r="3" stroke={`url(#${cyanId})`} strokeWidth="2.8" />
+      ) : isSpeaking ? (
+        <path
+          d="M83 80C85.5 87 94.5 87 97 80Z"
+          fill={`url(#${cyanId})`}
+          fillOpacity="0.88"
+        />
+      ) : (
+        <path d="M82 81C85 86 95 86 98 81" stroke={`url(#${cyanId})`} strokeWidth="3.5" strokeLinecap="round" />
+      )}
+
+      {/* Subtle spark lines */}
+      {isWaving && (
+        <>
+          <path d="M150 38L158 30" stroke="#818CF8" strokeWidth="3" strokeLinecap="round" />
+          <path d="M156 48L166 45" stroke="#60A5FA" strokeWidth="3" strokeLinecap="round" />
+        </>
+      )}
+    </svg>
+  );
+};
 
 export const NextStepLaptopVisual: React.FC<{ badges?: string[]; className?: string }> = ({
   badges = ['HTML', 'CSS', 'JS'],

@@ -45,6 +45,88 @@
   box-shadow: 0 14px 36px -20px rgba(91, 77, 240, 0.2);
 }
 
+/* Cute AI Mascot Animations (compositor-friendly transform/opacity) */
+@keyframes careeros-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes careeros-blink {
+  0%, 44%, 48%, 92%, 96%, 100% {
+    transform: scaleY(1);
+  }
+  46%, 94% {
+    transform: scaleY(0.14);
+  }
+}
+
+@keyframes careeros-wave {
+  0%, 100% {
+    transform: rotate(-24deg);
+  }
+  25% {
+    transform: rotate(-42deg);
+  }
+  50% {
+    transform: rotate(-16deg);
+  }
+  75% {
+    transform: rotate(-38deg);
+  }
+}
+
+@keyframes careeros-antenna-glow {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes careeros-typing-bounce {
+  0%, 80%, 100% {
+    transform: translateY(0px);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.careeros-mascot-float {
+  animation: careeros-float 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.careeros-mascot-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: careeros-blink 5.4s ease-in-out infinite;
+}
+
+.careeros-mascot-wave {
+  transform-origin: 44px 126px;
+  animation: careeros-wave 2.6s ease-in-out infinite;
+}
+
+.careeros-mascot-antenna {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: careeros-antenna-glow 2.2s ease-in-out infinite;
+}
+
+.careeros-typing-dot {
+  animation: careeros-typing-bounce 1.15s ease-in-out infinite;
+}
+
 /* Subtle custom scrollbars matching the icy lavender palette */
 ::-webkit-scrollbar {
   width: 6px;

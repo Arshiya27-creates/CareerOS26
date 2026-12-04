@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Briefcase, Compass, Search, X } from 'lucide-react';
-import { CAREER_PATHS, SAMPLE_OPPORTUNITIES } from '../data/careerContent';
-import type { AppState, CareerPathId, NavPage } from '../types';
+import { BookOpen, Briefcase, Calendar, Compass, Search, X } from 'lucide-react';
+import {
+  CAREER_PATHS,
+  getSelectableCareerPathsForBranch,
+  SAMPLE_OPPORTUNITIES,
+} from '../data/careerContent';
+import { CAREER_EXPLORER_PROFILES } from '../data/careerExplorerData';
+import type { AppState, NavPage } from '../types';
 import { isOpportunityExpired } from '../utils/storage';
 
 interface SearchModalProps {
@@ -15,7 +20,12 @@ interface SearchHit {
   id: string;
   title: string;
   subtitle: string;
-  kind: 'Lesson / Topic' | 'Opportunity (Demo)' | 'Career Path';
+  kind:
+    | 'Study Plan Task'
+    | 'Career Explorer'
+    | 'Lesson / Topic'
+    | 'Opportunity (Demo)'
+    | 'Career Path';
   page: NavPage;
   itemId?: string;
 }
@@ -41,6 +51,41 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const results = useMemo<SearchHit[]>(() => {
     const q = query.trim().toLowerCase();
     const hits: SearchHit[] = [];
+
+    for (const task of state.dailyTasks) {
+      if (
+        !q ||
+        task.title.toLowerCase().includes(q) ||
+        task.topic.toLowerCase().includes(q) ||
+        task.goalLabel.toLowerCase().includes(q)
+      ) {
+        hits.push({
+          id: `task-${task.id}`,
+          title: task.title,
+          subtitle: `${task.scheduledDateISO} · ${task.estimatedMinutes} min · ${task.goalLabel}`,
+          kind: 'Study Plan Task',
+          page: 'planner',
+        });
+      }
+    }
+
+    for (const role of CAREER_EXPLORER_PROFILES) {
+      if (
+        !q ||
+        role.title.toLowerCase().includes(q) ||
+        role.everydayDescription.toLowerCase().includes(q) ||
+        role.foundationSkills.join(' ').toLowerCase().includes(q) ||
+        role.specializedSkills.join(' ').toLowerCase().includes(q)
+      ) {
+        hits.push({
+          id: `explorer-${role.id}`,
+          title: role.title,
+          subtitle: `${role.categoryLabel} · Foundations & Salary Guide`,
+          kind: 'Career Explorer',
+          page: 'explorer',
+        });
+      }
+    }
 
     for (const stage of state.stages) {
       for (const topic of stage.topics) {
@@ -69,7 +114,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         hits.push({
           id: `opp-${opp.id}`,
           title: opp.title,
-          subtitle: `${opp.organization} · ${opp.dateRangeLabel}`,
+          subtitle: `${opp.organization} · Deadline ${opp.deadlineISO} (${opp.deadlineTimezone})`,
           kind: 'Opportunity (Demo)',
           page: 'opportunities',
           itemId: opp.id,
@@ -77,7 +122,10 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       }
     }
 
-    (Object.keys(CAREER_PATHS) as CareerPathId[]).forEach((pid) => {
+    getSelectableCareerPathsForBranch(
+      state.profile.academicLevel,
+      state.profile.branch
+    ).forEach((pid) => {
       const path = CAREER_PATHS[pid];
       if (
         !q ||
@@ -94,8 +142,8 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       }
     });
 
-    return hits.slice(0, 12);
-  }, [query, state.stages]);
+    return hits.slice(0, 14);
+  }, [query, state.dailyTasks, state.stages, state.profile.academicLevel, state.profile.branch]);
 
   if (!isOpen) return null;
 
@@ -121,7 +169,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       className="fixed inset-0 z-50 flex items-start justify-center bg-[#1E1B4B]/30 backdrop-blur-xs pt-16 sm:pt-24 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Search skills, courses, and opportunities"
+      aria-label="Search skills, study tasks, careers, and opportunities"
       onKeyDown={handleKeyDown}
     >
       <div className="bg-white rounded-3xl border border-[#E0E7FF] shadow-2xl max-w-xl w-full overflow-hidden">
@@ -135,7 +183,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               setQuery(e.target.value);
               setActiveIdx(0);
             }}
-            placeholder="Search skills, roadmap topics, opportunities, or career paths..."
+            placeholder="Search C, Java, Git, Study Plan tasks, CSE careers, or opportunities..."
             aria-label="Search CareerOS"
             className="flex-1 text-sm text-[#1E1B4B] placeholder:text-[#94A3B8] focus:outline-none"
           />
@@ -154,13 +202,15 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             <div className="p-6 text-center space-y-1.5">
               <p className="text-sm font-semibold text-[#1E1B4B]">No matching items found</p>
               <p className="text-xs text-[#64748B]">
-                Try searching for "Python", "AI", "Internship", "Hackathon", or "IoT".
+                Try searching for "C", "Java", "Git", "Frontend", "Aptitude", or "Hackathon".
               </p>
             </div>
           ) : (
             results.map((hit, idx) => {
               const Icon =
-                hit.kind === 'Lesson / Topic'
+                hit.kind === 'Study Plan Task'
+                  ? Calendar
+                  : hit.kind === 'Lesson / Topic'
                   ? BookOpen
                   : hit.kind === 'Opportunity (Demo)'
                   ? Briefcase

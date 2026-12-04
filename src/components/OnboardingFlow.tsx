@@ -5,30 +5,37 @@ import {
   BookOpen,
   Calendar,
   Check,
+  Clock,
   Compass,
+  Globe,
   GraduationCap,
   Layers,
+  Shield,
   Sparkles,
 } from 'lucide-react';
 import { CareerOSRocketLogo, CuteRobotAgent } from './CuteAgentIllustrations';
 import {
   ACADEMIC_LEVEL_LABELS,
   BTECH_BRANCHES,
-  BTECH_INTEREST_OPTIONS,
   CAREER_PATHS,
   computeDiscoveryRecommendations,
   DISCOVERY_QUESTIONS,
-  MPC_INTEREST_OPTIONS,
-  PRIOR_SKILL_OPTIONS,
+  getBranchInterestOptions,
+  getSelectableCareerPathsForBranch,
 } from '../data/careerContent';
+import { getBranchSelfRatingSkills } from '../data/branchFirstYearData';
+import { DEPARTMENT_CONFIGS } from '../data/cseFirstYearData';
 import type {
   AcademicLevel,
   BTechBranch,
   CareerPathId,
   DiscoveryAnswers,
+  ExperienceLevel,
   LearningStyle,
+  PreferredStudyTime,
   StudentProfile,
 } from '../types';
+import { WEEKDAY_NAMES } from '../utils/studyPlanner';
 
 interface OnboardingFlowProps {
   step: number;
@@ -49,7 +56,7 @@ const LEARNING_STYLE_OPTIONS: { value: LearningStyle; label: string; desc: strin
   {
     value: 'hands_on',
     label: 'Hands-On Mini Activities',
-    desc: 'Small guided exercises, sketches, and practical tasks',
+    desc: 'Small guided coding exercises and practical mini-projects',
   },
   {
     value: 'reading_notes',
@@ -59,9 +66,11 @@ const LEARNING_STYLE_OPTIONS: { value: LearningStyle; label: string; desc: strin
   {
     value: 'mixed',
     label: 'Balanced Mix',
-    desc: 'Short explanations paired with videos and practice prompts',
+    desc: 'Short explanations paired with practice prompts and quizzes',
   },
 ];
+
+
 
 export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   step,
@@ -73,27 +82,31 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   onComplete,
 }) => {
   const [errorMsg, setErrorMsg] = useState<string>('');
-  const [showDiscoveryInline, setShowDiscoveryInline] = useState<boolean>(
-    profile.academicLevel === 'btech_1' || !profile.hasExistingGoal
-  );
+  const [showDiscoveryInline, setShowDiscoveryInline] = useState<boolean>(false);
 
   const isMpc = profile.academicLevel === '12th_mpc';
-  const isBtech1 = profile.academicLevel === 'btech_1';
-  const isBtech23 = profile.academicLevel === 'btech_2' || profile.academicLevel === 'btech_3';
+  const branchCfg = profile.branch ? DEPARTMENT_CONFIGS[profile.branch] : undefined;
+  const selfRatingSkills = useMemo(
+    () => getBranchSelfRatingSkills(profile.branch),
+    [profile.branch]
+  );
 
   const stepsMeta = useMemo(
     () => [
-      { id: 'welcome', label: 'You & Level' },
-      { id: 'interests', label: isMpc ? 'Curiosity & Pace' : 'Branch & Skills' },
-      { id: 'path', label: isMpc ? 'Starter Path' : 'Career Discovery' },
-      { id: 'schedule', label: 'Schedule & Reminders' },
-      { id: 'review', label: 'Review' },
+      { id: 'welcome', label: 'Program & Year' },
+      { id: 'background', label: isMpc ? 'Curiosity & Level' : 'Branch & Experience' },
+      { id: 'path', label: 'Career Goal' },
+      { id: 'schedule', label: 'Daily Budget & Timezone' },
+      { id: 'review', label: 'Review & Launch' },
     ],
     [isMpc]
   );
 
   const safeStep = Math.min(Math.max(step, 0), stepsMeta.length - 1);
-  const interestOptions = isMpc ? MPC_INTEREST_OPTIONS : BTECH_INTEREST_OPTIONS;
+  const interestOptions = useMemo(
+    () => getBranchInterestOptions(profile.academicLevel, profile.branch),
+    [profile.academicLevel, profile.branch]
+  );
 
   const recommendations = useMemo(
     () =>
@@ -106,31 +119,42 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     [profile.academicLevel, profile.branch, profile.interests, discoveryAnswers]
   );
 
-  const selectablePaths = useMemo(() => {
-    const ids: CareerPathId[] = isMpc
-      ? ['tech_explorer', 'ai_ml', 'app_dev', 'iot_robotics']
-      : ['full_stack', 'ai_ml', 'data_science', 'cybersecurity', 'cloud_devops', 'app_dev', 'iot_robotics'];
-    return ids.map((id) => CAREER_PATHS[id]);
-  }, [isMpc]);
+  const selectablePaths = useMemo(
+    () =>
+      getSelectableCareerPathsForBranch(profile.academicLevel, profile.branch).map(
+        (id) => CAREER_PATHS[id]
+      ),
+    [profile.academicLevel, profile.branch]
+  );
 
   const handleSelectLevel = (level: AcademicLevel) => {
     setErrorMsg('');
+    const isNextMpc = level === '12th_mpc';
     const nextPatch: Partial<StudentProfile> = {
       academicLevel: level,
-      studyDaysPerWeek: level === '12th_mpc' ? 2 : 4,
+      degreeProgram: isNextMpc ? '12th_MPC' : 'BTech',
+      studyDaysPerWeek: isNextMpc ? 2 : profile.preferredStudyDays.length || 5,
+      dailyStudyMinutes: isNextMpc ? 45 : profile.dailyStudyMinutes || 90,
     };
-    if (level === '12th_mpc') {
+    if (isNextMpc) {
       nextPatch.branch = '';
       nextPatch.selectedPathId = 'tech_explorer';
-      nextPatch.hasExistingGoal = false;
-      nextPatch.completedPriorSkills = [];
-    } else if (profile.selectedPathId === 'tech_explorer') {
-      nextPatch.selectedPathId = 'full_stack';
-    }
-    if (level === 'btech_1') {
-      setShowDiscoveryInline(true);
+      nextPatch.longTermGoalUndecided = false;
+    } else {
+      if (!profile.branch) nextPatch.branch = 'CSE';
+      if (profile.selectedPathId === 'tech_explorer') {
+        nextPatch.selectedPathId = 'undecided';
+        nextPatch.longTermGoalUndecided = true;
+      }
     }
     onUpdateProfile(nextPatch);
+  };
+
+  const handleSelectExperience = (exp: ExperienceLevel) => {
+    onUpdateProfile({
+      experienceLevel: exp,
+      familiarity: exp === 'beginner' ? 'beginner' : 'some_coding',
+    });
   };
 
   const toggleInterest = (item: string) => {
@@ -141,34 +165,27 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     onUpdateProfile({ interests: updated });
   };
 
-  const toggleSkill = (skill: string) => {
-    const exists = profile.completedPriorSkills.includes(skill);
+  const toggleStudyDay = (day: string) => {
+    const exists = profile.preferredStudyDays.includes(day);
     const updated = exists
-      ? profile.completedPriorSkills.filter((s) => s !== skill)
-      : [...profile.completedPriorSkills, skill];
-    onUpdateProfile({ completedPriorSkills: updated });
+      ? profile.preferredStudyDays.length > 1
+        ? profile.preferredStudyDays.filter((d) => d !== day)
+        : profile.preferredStudyDays
+      : [...profile.preferredStudyDays, day];
+    onUpdateProfile({
+      preferredStudyDays: updated,
+      studyDaysPerWeek: updated.length,
+    });
   };
 
   const handleNext = () => {
     setErrorMsg('');
-    if (safeStep === 0) {
-      if (!profile.name.trim()) {
-        setErrorMsg('Please enter your display name so CareerOS can personalize your space.');
-        return;
-      }
+    if (safeStep === 0 && !profile.name.trim()) {
+      setErrorMsg('Please enter your display name so CareerOS can personalize your space.');
+      return;
     }
-    if (safeStep === 1) {
-      if (!isMpc && !profile.branch) {
-        setErrorMsg('Please select your B.Tech branch so recommendations match your coursework.');
-        return;
-      }
-      if (profile.interests.length === 0) {
-        setErrorMsg('Select at least one area you are curious about.');
-        return;
-      }
-    }
-    if (safeStep === 2 && !profile.selectedPathId) {
-      setErrorMsg('Choose a starting learning path—you can change it anytime later.');
+    if (safeStep === 1 && !isMpc && !profile.branch) {
+      setErrorMsg('Please select your BTech department so CareerOS stays branch-aware.');
       return;
     }
     if (safeStep < stepsMeta.length - 1) {
@@ -180,7 +197,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
   const handleQuickFinish = () => {
     if (!profile.name.trim()) {
-      setErrorMsg('Please enter your name first before jumping to the dashboard.');
+      setErrorMsg('Please enter your name first before entering the dashboard.');
       return;
     }
     if (!isMpc && !profile.branch) {
@@ -278,16 +295,16 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               </div>
             )}
 
-            {/* STEP 0: Name & Academic Level */}
+            {/* STEP 0: Name & Program/Year */}
             {safeStep === 0 && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 <div className="lg:col-span-7 space-y-6">
                   <div>
                     <h2 className="text-2xl sm:text-3xl font-bold text-[#1E1B4B] mb-2">
-                      Let’s tailor CareerOS to where you are right now
+                      Turn your academic year into a supportive daily plan
                     </h2>
                     <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-                      Your answers adjust the dashboard, pacing, mentor tone, and opportunities—all saved locally on your device.
+                      Whether you are completely new to tech or already know a little, CareerOS builds a realistic 1–2 hour study rhythm saved locally on your device.
                     </p>
                   </div>
 
@@ -314,20 +331,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
                   <div>
                     <p className="text-sm font-semibold text-[#1E1B4B] mb-3">
-                      Select your current academic stage
+                      Select your degree program & current year
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {(
                         [
                           {
-                            id: '12th_mpc',
-                            title: '12th Grade MPC',
-                            hint: 'Light 2-day/week tech exploration alongside boards',
-                          },
-                          {
                             id: 'btech_1',
-                            title: 'B.Tech 1st Year',
-                            hint: 'Discover paths within your branch & start light projects',
+                            title: 'B.Tech 1st Year (Recommended)',
+                            hint: 'Branch-specific foundation plan (CSE, CSM, ECE, EEE, Mechanical, Civil, AI & DS, IT) + 1–2 hr timetable',
                           },
                           {
                             id: 'btech_2',
@@ -339,6 +351,16 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                             title: 'B.Tech 3rd Year',
                             hint: 'Portfolio projects, internships & deadline tracking',
                           },
+                          {
+                            id: 'btech_4',
+                            title: 'B.Tech 4th Year',
+                            hint: 'Capstone delivery, placement prep & career readiness',
+                          },
+                          {
+                            id: '12th_mpc',
+                            title: '12th Grade MPC',
+                            hint: 'Light 2-day/week exploration alongside board exams',
+                          },
                         ] as { id: AcademicLevel; title: string; hint: string }[]
                       ).map((lvl) => {
                         const active = profile.academicLevel === lvl.id;
@@ -347,7 +369,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                             key={lvl.id}
                             type="button"
                             onClick={() => handleSelectLevel(lvl.id)}
-                            className={`text-left p-4 rounded-2xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${
+                            className={`text-left p-3.5 rounded-2xl border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] ${
                               active
                                 ? 'bg-[#EEF2FF] border-[#6366F1] shadow-sm'
                                 : 'bg-white border-[#E2E8F0] hover:border-[#A5B4FC] hover:bg-[#F8FAFF]'
@@ -379,12 +401,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     <CuteRobotAgent className="w-36 h-36 mx-auto" />
                     <div className="space-y-1.5">
                       <p className="text-xs font-semibold text-[#5B4DF0]">
-                        Thoughtful Guidance, Zero Overwhelm
+                        Branch-Aware & Supportive
                       </p>
                       <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
                         {isMpc
-                          ? 'In 12th MPC, we keep things curious and calm—no college-level pressure or unrealistic daily quotas.'
-                          : 'Your B.Tech roadmap adapts to your branch, prior skills, and whether you already have a goal in mind.'}
+                          ? 'In 12th MPC, we keep things curious and calm—zero college-level pressure.'
+                          : 'BTech includes tailored 1st-year core plans across CSE, CSM, ECE, EEE, Mechanical, Civil, AI & DS, and IT paired with Career Explorer.'}
                       </p>
                     </div>
                   </div>
@@ -392,27 +414,26 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               </div>
             )}
 
-            {/* STEP 1: Conditional Branch / Interests / Prior Skills */}
+            {/* STEP 1: Department + Experience Level + Optional Skill Self-Rating */}
             {safeStep === 1 && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold text-[#1E1B4B] mb-1">
                     {isMpc
                       ? 'What areas of technology make you curious?'
-                      : `Tell us about your ${ACADEMIC_LEVEL_LABELS[profile.academicLevel]} background`}
+                      : `Your B.Tech Department & Starting Experience`}
                   </h2>
                   <p className="text-sm text-[#475569]">
                     {isMpc
-                      ? 'No prior coding experience needed—pick anything you would enjoy exploring calmly.'
-                      : 'We use your branch and current comfort level to avoid repeating basics or jumping too far ahead.'}
+                      ? 'Pick anything you would enjoy exploring calmly.'
+                      : 'Both Beginner and Exploring experience levels receive the same core foundation goals for your branch—we adapt explanations and exploration depth to match you.'}
                   </p>
                 </div>
 
-                {/* Branch selection ONLY for B.Tech students */}
                 {!isMpc && (
-                  <div>
-                    <p className="text-sm font-semibold text-[#1E1B4B] mb-2">
-                      Your B.Tech Engineering Branch
+                  <div className="space-y-2.5">
+                    <p className="text-sm font-semibold text-[#1E1B4B]">
+                      Select your B.Tech Department
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {BTECH_BRANCHES.map((b) => {
@@ -423,7 +444,22 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                             type="button"
                             onClick={() => {
                               setErrorMsg('');
-                              onUpdateProfile({ branch: b as BTechBranch });
+                              const nextBranch = b as BTechBranch;
+                              const allowed = getSelectableCareerPathsForBranch(
+                                profile.academicLevel,
+                                nextBranch
+                              );
+                              const patch: Partial<StudentProfile> = { branch: nextBranch };
+                              if (!allowed.includes(profile.selectedPathId)) {
+                                patch.selectedPathId = 'undecided';
+                                patch.longTermGoalUndecided = true;
+                                if (
+                                  profile.careerGoal === CAREER_PATHS[profile.selectedPathId]?.title
+                                ) {
+                                  patch.careerGoal = '';
+                                }
+                              }
+                              onUpdateProfile(patch);
                             }}
                             className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors whitespace-nowrap ${
                               active
@@ -436,28 +472,75 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                         );
                       })}
                     </div>
+
+                    {branchCfg && (
+                      <div className="p-3.5 rounded-2xl bg-[#EEF2FF]/75 border border-[#C7D2FE] text-xs text-[#312E81]">
+                        <strong>{branchCfg.displayName}:</strong> {branchCfg.summary}
+                      </div>
+                    )}
                   </div>
                 )}
+
+                {/* Two primary Experience Levels */}
+                <div className="space-y-2.5">
+                  <p className="text-sm font-semibold text-[#1E1B4B]">
+                    Your experience with careers & programming
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(
+                      [
+                        {
+                          id: 'beginner',
+                          title: 'Beginner / New to this',
+                          desc: 'Plain-language onboarding, step-by-step dry runs, and zero assumed coding background.',
+                        },
+                        {
+                          id: 'exploring',
+                          title: 'I know a little / Want to explore more',
+                          desc: 'Lighter recap with edge-case hints, deeper project suggestions, and faster exploration.',
+                        },
+                      ] as const
+                    ).map((exp) => {
+                      const active = profile.experienceLevel === exp.id;
+                      return (
+                        <button
+                          key={exp.id}
+                          type="button"
+                          onClick={() => handleSelectExperience(exp.id)}
+                          className={`text-left p-4 rounded-2xl border transition-all ${
+                            active
+                              ? 'bg-[#EEF2FF] border-[#5B4DF0] shadow-xs'
+                              : 'bg-white border-[#E2E8F0] hover:border-[#A5B4FC]'
+                          }`}
+                        >
+                          <div className="text-sm font-bold text-[#1E1B4B] mb-1">{exp.title}</div>
+                          <p className="text-xs text-[#475569] leading-relaxed">{exp.desc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {profile.branch && !isMpc && (
+                    <p className="text-xs text-[#4338CA] flex items-center gap-1.5">
+                      <Shield className="w-3.5 h-3.5 shrink-0" />
+                      Both options include friendly suggested {profile.branch} 1st-year goals that you can edit with your own days/months pace anytime.
+                    </p>
+                  )}
+                </div>
 
                 {/* Interests */}
                 <div>
                   <p className="text-sm font-semibold text-[#1E1B4B] mb-2">
-                    {isMpc
-                      ? 'Pick 1 or more topics you’d like to explore (CSE, Apps, AI, IoT, Robotics…)'
-                      : 'Select your current areas of interest'}
+                    Areas you’re curious about (optional)
                   </p>
-                  <div className="flex flex-wrap gap-2.5">
+                  <div className="flex flex-wrap gap-2">
                     {interestOptions.map((item) => {
                       const active = profile.interests.includes(item);
                       return (
                         <button
                           key={item}
                           type="button"
-                          onClick={() => {
-                            setErrorMsg('');
-                            toggleInterest(item);
-                          }}
-                          className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
+                          onClick={() => toggleInterest(item)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                             active
                               ? 'bg-[#EEF2FF] text-[#312E81] border-[#6366F1] font-semibold'
                               : 'bg-white text-[#475569] border-[#E2E8F0] hover:border-[#A5B4FC]'
@@ -471,96 +554,50 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   </div>
                 </div>
 
-                {/* Familiarity & Learning Style */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <p className="text-sm font-semibold text-[#1E1B4B] mb-2">
-                      Current familiarity with coding & tech
-                    </p>
-                    <div className="space-y-2">
-                      {(
-                        [
-                          {
-                            value: 'beginner',
-                            label: isMpc
-                              ? 'Total beginner (just starting to explore)'
-                              : 'Beginner (just getting comfortable)',
-                          },
-                          {
-                            value: 'some_coding',
-                            label: 'Tried a few basics (HTML, Python, or C loops)',
-                          },
-                          {
-                            value: 'intermediate',
-                            label: isMpc
-                              ? 'Built a few small school/personal scripts'
-                              : 'Built small projects or coursework labs',
-                          },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => onUpdateProfile({ familiarity: opt.value })}
-                          className={`w-full text-left px-4 py-2.5 rounded-xl border text-sm transition-colors ${
-                            profile.familiarity === opt.value
-                              ? 'bg-[#EEF2FF] border-[#6366F1] text-[#1E1B4B] font-medium'
-                              : 'bg-white border-[#E2E8F0] text-[#475569] hover:border-[#C7D2FE]'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
+                {/* Optional Current Skill Self-Rating */}
+                {!isMpc && (
+                  <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[#1E1B4B]">
+                        Optional: Quick current skill self-rating (1 = brand new, 5 = comfortable)
+                      </p>
+                      <p className="text-xs text-[#64748B]">
+                        Helps tailor coach encouragement to your starting comfort.
+                      </p>
                     </div>
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-[#1E1B4B] mb-2">
-                      Preferred learning style
-                    </p>
-                    <div className="space-y-2">
-                      {LEARNING_STYLE_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => onUpdateProfile({ learningStyle: opt.value })}
-                          className={`w-full text-left px-4 py-2.5 rounded-xl border transition-colors ${
-                            profile.learningStyle === opt.value
-                              ? 'bg-[#EEF2FF] border-[#6366F1] text-[#1E1B4B]'
-                              : 'bg-white border-[#E2E8F0] text-[#475569] hover:border-[#C7D2FE]'
-                          }`}
-                        >
-                          <div className="text-sm font-medium">{opt.label}</div>
-                          <div className="text-xs text-[#64748B]">{opt.desc}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* B.Tech 2nd/3rd year prior skills */}
-                {isBtech23 && (
-                  <div>
-                    <p className="text-sm font-semibold text-[#1E1B4B] mb-2">
-                      Skills or topics you already feel comfortable with (optional)
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {PRIOR_SKILL_OPTIONS.map((skill) => {
-                        const active = profile.completedPriorSkills.includes(skill);
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {selfRatingSkills.map((sk) => {
+                        const val = profile.skillSelfRatings?.[sk.key] || 1;
                         return (
-                          <button
-                            key={skill}
-                            type="button"
-                            onClick={() => toggleSkill(skill)}
-                            className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                              active
-                                ? 'bg-[#E0E7FF] text-[#312E81] border-[#6366F1]'
-                                : 'bg-white text-[#475569] border-[#E2E8F0] hover:border-[#A5B4FC]'
-                            }`}
+                          <div
+                            key={sk.key}
+                            className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-[#E2E8F0]"
                           >
-                            {active ? '✓ ' : '+ '}
-                            {skill}
-                          </button>
+                            <span className="text-xs font-medium text-[#1E1B4B]">{sk.label}</span>
+                            <div className="flex items-center gap-1">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateProfile({
+                                      skillSelfRatings: {
+                                        ...profile.skillSelfRatings,
+                                        [sk.key]: n,
+                                      },
+                                    })
+                                  }
+                                  className={`w-6 h-6 rounded-full text-[11px] font-bold tabular-nums transition-colors ${
+                                    val === n
+                                      ? 'bg-[#5B4DF0] text-white'
+                                      : 'bg-[#F1F5FF] text-[#475569] hover:bg-[#E0E7FF]'
+                                  }`}
+                                >
+                                  {n}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
                         );
                       })}
                     </div>
@@ -569,80 +606,30 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               </div>
             )}
 
-            {/* STEP 2: Career Goal / Discovery Quiz / Path Selection */}
+            {/* STEP 2: Long-Term Career Goal (Selectable or Undecided) */}
             {safeStep === 2 && (
               <div className="space-y-6">
-                <div>
-                  <h2 className="text-2xl font-bold text-[#1E1B4B] mb-1">
-                    {isMpc
-                      ? 'Choose a gentle exploration path'
-                      : isBtech1
-                      ? 'Discover career paths in your engineering branch'
-                      : 'Select your target path or take the discovery guide'}
-                  </h2>
-                  <p className="text-sm text-[#475569]">
-                    Recommendations are educational guidance—not a fixed test—and you can switch anytime.
-                  </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-2xl font-bold text-[#1E1B4B] mb-1">
+                      Long-term career direction (optional right now)
+                    </h2>
+                    <p className="text-sm text-[#475569]">
+                      Pick an area that sounds interesting, stay Undecided and explore inside Career Explorer later, or try the 3-question discovery check.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowDiscoveryInline((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE]"
+                  >
+                    <Compass className="w-3.5 h-3.5" />
+                    {showDiscoveryInline ? 'Hide Discovery Helper' : 'Help Me Decide'}
+                  </button>
                 </div>
 
-                {/* B.Tech 2nd & 3rd Year: Ask if they already have a career goal */}
-                {isBtech23 && (
-                  <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-3">
-                    <p className="text-sm font-semibold text-[#1E1B4B]">
-                      Do you already have a career goal in mind?
-                    </p>
-                    <div className="flex flex-wrap gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onUpdateProfile({ hasExistingGoal: true });
-                          setShowDiscoveryInline(false);
-                        }}
-                        className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
-                          profile.hasExistingGoal
-                            ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                            : 'bg-white text-[#334155] border-[#CBD5E1]'
-                        }`}
-                      >
-                        Yes, I’ll pick my goal directly
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onUpdateProfile({ hasExistingGoal: false });
-                          setShowDiscoveryInline(true);
-                        }}
-                        className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
-                          !profile.hasExistingGoal
-                            ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                            : 'bg-white text-[#334155] border-[#CBD5E1]'
-                        }`}
-                      >
-                        I’m unsure — help me discover options
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Discovery Quiz (shown for B.Tech 1st year, or 2nd/3rd year when unsure, or optional for MPC) */}
-                {(isBtech1 || (isBtech23 && showDiscoveryInline) || (isMpc && showDiscoveryInline)) && (
+                {showDiscoveryInline && (
                   <div className="space-y-4 p-5 rounded-2xl bg-[#F5F7FF] border border-[#E0E7FF]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Compass className="w-4 h-4 text-[#4F46E5]" />
-                        <h3 className="text-sm font-bold text-[#1E1B4B]">
-                          Quick Career Discovery Check (Guidance Only)
-                        </h3>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowDiscoveryInline(false)}
-                        className="text-xs font-medium text-[#4F46E5] hover:underline"
-                      >
-                        Skip & browse all paths
-                      </button>
-                    </div>
-
                     {DISCOVERY_QUESTIONS.map((q) => (
                       <div key={q.id} className="space-y-2">
                         <p className="text-sm font-medium text-[#1E1B4B]">
@@ -670,105 +657,67 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                       </div>
                     ))}
 
-                    {/* Transparent Recommendation Summary */}
-                    <div className="pt-2 border-t border-[#E0E7FF]">
-                      <p className="text-xs font-semibold text-[#4338CA] mb-2">
-                        Top suggested matches based on your answers (click any to select):
-                      </p>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        {recommendations.map((rec, idx) => {
-                          const meta = CAREER_PATHS[rec.pathId];
-                          const isChosen = profile.selectedPathId === rec.pathId;
-                          return (
-                            <button
-                              key={rec.pathId}
-                              type="button"
-                              onClick={() =>
-                                onUpdateProfile({
-                                  selectedPathId: rec.pathId,
-                                  careerGoal: profile.careerGoal || meta.title,
-                                })
-                              }
-                              className={`text-left p-3.5 rounded-2xl border transition-all ${
-                                isChosen
-                                  ? 'bg-white border-[#4F46E5] ring-2 ring-[#C7D2FE]'
-                                  : 'bg-white/80 border-[#E2E8F0] hover:border-[#818CF8]'
-                              }`}
-                            >
-                              <div className="text-xs text-[#4F46E5] font-semibold mb-0.5">
-                                {idx === 0 ? 'Best match' : `Option ${idx + 1}`}
-                              </div>
-                              <div className="font-bold text-sm text-[#1E1B4B] mb-1">
-                                {meta.shortTitle}
-                              </div>
-                              <p className="text-xs text-[#64748B] leading-snug">
-                                {rec.reasons[0]}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-[#E0E7FF]">
+                      {recommendations.map((rec, idx) => {
+                        const meta = CAREER_PATHS[rec.pathId];
+                        return (
+                          <button
+                            key={rec.pathId}
+                            type="button"
+                            onClick={() =>
+                              onUpdateProfile({
+                                selectedPathId: rec.pathId,
+                                longTermGoalUndecided: false,
+                                careerGoal: meta.title,
+                              })
+                            }
+                            className="text-left p-3.5 rounded-2xl border bg-white border-[#C7D2FE] hover:border-[#4F46E5]"
+                          >
+                            <div className="text-xs text-[#4F46E5] font-semibold">
+                              {idx === 0 ? 'Top match' : `Match ${idx + 1}`}
+                            </div>
+                            <div className="font-bold text-sm text-[#1E1B4B]">{meta.shortTitle}</div>
+                            <p className="text-xs text-[#64748B]">{rec.reasons[0]}</p>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
-                {isMpc && !showDiscoveryInline && (
-                  <div className="flex items-center justify-between p-4 rounded-2xl bg-[#F5F7FF] border border-[#E0E7FF]">
-                    <span className="text-sm text-[#334155]">
-                      Want a 3-question check to see which beginner tech area fits you best?
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowDiscoveryInline(true)}
-                      className="px-4 py-1.5 rounded-full text-xs font-semibold bg-white border border-[#C7D2FE] text-[#4338CA] hover:bg-[#EEF2FF] whitespace-nowrap"
-                    >
-                      Try quick guide
-                    </button>
-                  </div>
-                )}
-
-                {/* Direct Path Cards */}
-                <div>
-                  <p className="text-sm font-semibold text-[#1E1B4B] mb-2.5">
-                    {isMpc
-                      ? 'Pick your exploration focus (default: Tech & Engineering Explorer)'
-                      : 'Choose or compare your active roadmap track'}
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {selectablePaths.map((path) => {
-                      const active = profile.selectedPathId === path.id;
-                      return (
-                        <button
-                          key={path.id}
-                          type="button"
-                          onClick={() =>
-                            onUpdateProfile({
-                              selectedPathId: path.id,
-                              careerGoal: profile.careerGoal || path.title,
-                            })
-                          }
-                          className={`text-left p-4 rounded-2xl border transition-all ${
-                            active
-                              ? 'bg-[#EEF2FF] border-[#4F46E5] shadow-sm'
-                              : 'bg-white border-[#E2E8F0] hover:border-[#A5B4FC]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="font-bold text-sm text-[#1E1B4B]">{path.title}</span>
-                            {active && (
-                              <span className="text-xs font-semibold text-[#4F46E5]">Selected</span>
-                            )}
-                          </div>
-                          <p className="text-xs text-[#475569] leading-relaxed mb-2">
-                            {path.tagline}
-                          </p>
-                          <div className="text-xs text-[#64748B]">
-                            {path.difficultyLabel} · {path.weeklyHoursHint}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {selectablePaths.map((path) => {
+                    const active = profile.selectedPathId === path.id;
+                    return (
+                      <button
+                        key={path.id}
+                        type="button"
+                        onClick={() =>
+                          onUpdateProfile({
+                            selectedPathId: path.id,
+                            longTermGoalUndecided: path.id === 'undecided',
+                            careerGoal:
+                              path.id === 'undecided'
+                                ? `Explore ${profile.branch || 'engineering'} roles while completing 1st-year foundations`
+                                : path.title,
+                          })
+                        }
+                        className={`text-left p-4 rounded-2xl border transition-all ${
+                          active
+                            ? 'bg-[#EEF2FF] border-[#4F46E5] shadow-sm'
+                            : 'bg-white border-[#E2E8F0] hover:border-[#A5B4FC]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="font-bold text-sm text-[#1E1B4B]">{path.title}</span>
+                          {active && (
+                            <span className="text-xs font-semibold text-[#4F46E5]">Selected</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#475569] leading-relaxed">{path.tagline}</p>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div>
@@ -776,18 +725,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                     htmlFor="career-goal-input"
                     className="block text-sm font-semibold text-[#1E1B4B] mb-1.5"
                   >
-                    Personal goal statement (optional)
+                    Personal goal note (optional)
                   </label>
                   <input
                     id="career-goal-input"
                     type="text"
                     value={profile.careerGoal}
                     onChange={(e) => onUpdateProfile({ careerGoal: e.target.value })}
-                    placeholder={
-                      isMpc
-                        ? 'e.g., Explore CSE & AI calmly before college without hurting board prep'
-                        : 'e.g., Build 2 full-stack projects and prepare for summer internships'
-                    }
+                    placeholder="e.g., Master C & Java in 1st year and publish 2 projects on GitHub"
                     maxLength={140}
                     className="w-full px-4 py-2.5 rounded-2xl border border-[#CBD5E1] bg-white text-sm text-[#1E1B4B] focus:outline-none focus:ring-2 focus:ring-[#6366F1]"
                   />
@@ -795,112 +740,187 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               </div>
             )}
 
-            {/* STEP 3: Schedule & Reminders */}
+            {/* STEP 3: Daily Budget (1-2 hrs), Preferred Days/Times, Timezone & Reminders */}
             {safeStep === 3 && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold text-[#1E1B4B] mb-1">
-                    Set a comfortable study rhythm
+                    Set a realistic daily study budget & schedule
                   </h2>
                   <p className="text-sm text-[#475569]">
-                    {isMpc
-                      ? 'We default 12th MPC students to 2 relaxed study days per week—never pressuring daily streaks.'
-                      : 'Choose how many days per week you want to make steady progress and how reminders behave.'}
+                    We recommend 1 to 2 hours per study day so your plan stays sustainable alongside college lectures and labs.
                   </p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-4">
-                  <div className="flex items-center justify-between gap-4">
+                {/* Daily Study Time Budget */}
+                <div className="p-5 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-3">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <Calendar className="w-5 h-5 text-[#4F46E5]" />
+                      <Clock className="w-5 h-5 text-[#5B4DF0]" />
                       <div>
                         <p className="text-sm font-semibold text-[#1E1B4B]">
-                          Weekly study days target
+                          Available study time per study day
                         </p>
                         <p className="text-xs text-[#64748B]">
-                          {isMpc
-                            ? 'Recommended for 12th MPC: 2 days/week'
-                            : 'Recommended for B.Tech: 3–5 days/week'}
+                          Default target is between 1 and 2 hours (editable anytime).
                         </p>
                       </div>
                     </div>
-                    <span className="text-lg font-bold text-[#4F46E5] tabular-nums">
-                      {profile.studyDaysPerWeek} days/wk
+                    <span className="text-base font-bold text-[#5B4DF0] tabular-nums">
+                      {profile.dailyStudyMinutes} min/day
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {[1, 2, 3, 4, 5, 6].map((days) => (
+                    {[
+                      { mins: 60, label: '60 min (1 hr)' },
+                      { mins: 75, label: '75 min (1.25 hrs)' },
+                      { mins: 90, label: '90 min (1.5 hrs · Recommended)' },
+                      { mins: 105, label: '105 min (1.75 hrs)' },
+                      { mins: 120, label: '120 min (2 hrs)' },
+                    ].map((opt) => (
                       <button
-                        key={days}
+                        key={opt.mins}
                         type="button"
-                        onClick={() => onUpdateProfile({ studyDaysPerWeek: days })}
-                        className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors tabular-nums ${
-                          profile.studyDaysPerWeek === days
-                            ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                        onClick={() => onUpdateProfile({ dailyStudyMinutes: opt.mins })}
+                        className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors tabular-nums ${
+                          profile.dailyStudyMinutes === opt.mins
+                            ? 'bg-[#5B4DF0] text-white border-[#5B4DF0]'
                             : 'bg-white text-[#334155] border-[#CBD5E1] hover:border-[#818CF8]'
                         }`}
                       >
-                        {days} {days === 1 ? 'day' : 'days'}
+                        {opt.label}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="space-y-3">
-                  <label className="flex items-start justify-between gap-4 p-4 rounded-2xl border border-[#E2E8F0] bg-white cursor-pointer hover:border-[#C7D2FE]">
+                {/* Preferred Study Days & Time of Day */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-white border border-[#E0E7FF] space-y-2.5">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-[#1E1B4B]">
+                      <Calendar className="w-4 h-4 text-[#5B4DF0]" />
+                      Preferred study days ({profile.preferredStudyDays.length}/wk)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {WEEKDAY_NAMES.map((day) => {
+                        const active = profile.preferredStudyDays.includes(day);
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            onClick={() => toggleStudyDay(day)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                              active
+                                ? 'bg-[#5B4DF0] text-white border-[#5B4DF0]'
+                                : 'bg-[#F8FAFF] text-[#64748B] border-[#CBD5E1]'
+                            }`}
+                          >
+                            {day}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-white border border-[#E0E7FF] space-y-3">
                     <div>
-                      <p className="text-sm font-semibold text-[#1E1B4B]">
+                      <label
+                        htmlFor="pref-study-time"
+                        className="block text-xs font-semibold text-[#1E1B4B] mb-1"
+                      >
+                        Preferred study window
+                      </label>
+                      <select
+                        id="pref-study-time"
+                        value={profile.preferredStudyTime}
+                        onChange={(e) =>
+                          onUpdateProfile({
+                            preferredStudyTime: e.target.value as PreferredStudyTime,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] text-xs bg-[#F8FAFF]"
+                      >
+                        <option value="morning">Morning (before classes)</option>
+                        <option value="afternoon">Afternoon (between/after labs)</option>
+                        <option value="evening">Evening (after college)</option>
+                        <option value="flexible">Flexible</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="student-timezone"
+                        className="flex items-center gap-1.5 text-xs font-semibold text-[#1E1B4B] mb-1"
+                      >
+                        <Globe className="w-3.5 h-3.5 text-[#5B4DF0]" />
+                        Your local timezone (for fire streak calendar days)
+                      </label>
+                      <input
+                        id="student-timezone"
+                        type="text"
+                        value={profile.timezone}
+                        onChange={(e) => onUpdateProfile({ timezone: e.target.value })}
+                        placeholder="e.g., Asia/Kolkata"
+                        className="w-full px-3 py-2 rounded-xl border border-[#CBD5E1] text-xs bg-[#F8FAFF] font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preferred Learning Style + Reminders */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-[#1E1B4B]">Preferred learning style</p>
+                    <select
+                      value={profile.learningStyle}
+                      onChange={(e) =>
+                        onUpdateProfile({ learningStyle: e.target.value as LearningStyle })
+                      }
+                      aria-label="Preferred learning style"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-xs bg-white"
+                    >
+                      {LEARNING_STYLE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label} — {opt.desc}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-2xl border border-[#E2E8F0] bg-white cursor-pointer">
+                    <div>
+                      <p className="text-xs font-bold text-[#1E1B4B]">
                         In-app study & deadline reminders
                       </p>
-                      <p className="text-xs text-[#64748B]">
-                        Show notifications inside CareerOS when a saved opportunity deadline is approaching or you earn an achievement.
+                      <p className="text-[11px] text-[#64748B]">
+                        Gentle in-app alerts when planned tasks or bookmarked deadlines approach.
                       </p>
                     </div>
                     <input
                       type="checkbox"
                       checked={profile.remindersEnabled}
-                      onChange={(e) => onUpdateProfile({ remindersEnabled: e.target.checked })}
-                      className="mt-1 h-5 w-5 accent-[#4F46E5] rounded"
+                      onChange={(e) =>
+                        onUpdateProfile({
+                          remindersEnabled: e.target.checked,
+                          reminderFrequency: e.target.checked ? 'daily' : 'off',
+                        })
+                      }
+                      className="mt-1 h-4 w-4 accent-[#5B4DF0]"
                     />
                   </label>
-
-                  {profile.remindersEnabled && (
-                    <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-white flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-[#1E1B4B]">
-                          Saved deadline alert window
-                        </p>
-                        <p className="text-xs text-[#64748B]">
-                          Notify inside the app when a saved sample opportunity closes soon.
-                        </p>
-                      </div>
-                      <select
-                        value={profile.deadlineAlertDays}
-                        onChange={(e) =>
-                          onUpdateProfile({ deadlineAlertDays: Number(e.target.value) })
-                        }
-                        aria-label="Saved deadline alert window"
-                        className="px-3.5 py-2 rounded-xl border border-[#CBD5E1] text-sm text-[#1E1B4B] bg-[#F8FAFF]"
-                      >
-                        <option value={7}>7 days before</option>
-                        <option value={14}>14 days before</option>
-                        <option value={30}>30 days before</option>
-                      </select>
-                    </div>
-                  )}
                 </div>
               </div>
             )}
 
-            {/* STEP 4: Review & Finish */}
+            {/* STEP 4: Review & Launch */}
             {safeStep === 4 && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold text-[#1E1B4B] mb-1">
-                    Ready to launch your CareerOS space, {profile.name}?
+                    Ready to launch your CareerOS plan, {profile.name}?
                   </h2>
                   <p className="text-sm text-[#475569]">
-                    Review your starting setup below. Everything can be adjusted anytime in Settings or My Roadmap.
+                    Review your starting setup. Everything can be adjusted later in Study Plan, Career Explorer, or Settings.
                   </p>
                 </div>
 
@@ -908,24 +928,27 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-1">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#4F46E5]">
                       <GraduationCap className="w-4 h-4" />
-                      Student Profile
+                      Student Setup
                     </div>
                     <p className="font-bold text-base text-[#1E1B4B]">{profile.name}</p>
-                    <p className="text-sm text-[#475569]">
+                    <p className="text-xs sm:text-sm text-[#475569]">
                       {ACADEMIC_LEVEL_LABELS[profile.academicLevel]}
-                      {!isMpc && profile.branch ? ` · ${profile.branch}` : ''}
+                      {!isMpc && profile.branch ? ` · ${profile.branch}` : ''} ·{' '}
+                      {profile.experienceLevel === 'beginner'
+                        ? 'Beginner / New to this'
+                        : 'Knows a little / Exploring'}
                     </p>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-1">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#4F46E5]">
                       <Layers className="w-4 h-4" />
-                      Selected Learning Track
+                      Long-Term Career Goal
                     </div>
                     <p className="font-bold text-base text-[#1E1B4B]">
                       {CAREER_PATHS[profile.selectedPathId].title}
                     </p>
-                    <p className="text-sm text-[#475569]">
+                    <p className="text-xs text-[#475569]">
                       {profile.careerGoal || CAREER_PATHS[profile.selectedPathId].tagline}
                     </p>
                   </div>
@@ -933,27 +956,27 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                   <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-1">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#4F46E5]">
                       <BookOpen className="w-4 h-4" />
-                      Interests & Style
+                      Timetable & Timezone
                     </div>
-                    <p className="text-sm text-[#1E1B4B] font-medium">
-                      {profile.interests.join(' · ') || 'General exploration'}
+                    <p className="text-sm text-[#1E1B4B] font-semibold tabular-nums">
+                      {profile.dailyStudyMinutes} min/day · {profile.preferredStudyDays.join(', ')}
                     </p>
                     <p className="text-xs text-[#64748B]">
-                      Style: {LEARNING_STYLE_OPTIONS.find((l) => l.value === profile.learningStyle)?.label}
+                      Timezone: {profile.timezone} · Window: {profile.preferredStudyTime}
                     </p>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-[#F8FAFF] border border-[#E0E7FF] space-y-1">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[#4F46E5]">
                       <Sparkles className="w-4 h-4" />
-                      Cadence & Guidance Note
+                      {!isMpc && profile.branch
+                        ? `Suggested ${profile.branch} 1st-Year Goals`
+                        : 'Light 12th MPC Exploration'}
                     </div>
-                    <p className="text-sm text-[#1E1B4B] font-medium">
-                      {profile.studyDaysPerWeek} study days/week ·{' '}
-                      {profile.remindersEnabled ? 'In-app reminders on' : 'Reminders paused'}
-                    </p>
-                    <p className="text-xs text-[#64748B]">
-                      Roadmaps & opportunities include curated demo guidance—not live external feeds.
+                    <p className="text-xs text-[#334155] leading-relaxed">
+                      {!isMpc && branchCfg
+                        ? branchCfg.summary
+                        : 'Includes Career Explorer, calm 2-day/week tech concepts, and board-friendly exploration.'}
                     </p>
                   </div>
                 </div>

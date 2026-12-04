@@ -9,7 +9,138 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
-const MODEL_NAME = 'gemini-4-hydrogen';
+const PRIMARY_MODEL_NAME = 'gemini-4-hydrogen';
+const SECONDARY_MODEL_NAME = 'gemini-3.1-flash-lite';
+
+const modelBusyUntil: Record<string, number> = {};
+
+function markModelBusy(model: string) {
+  modelBusyUntil[model] = Date.now() + 60_000;
+}
+
+function getOrderedCandidates(): Array<{ model: string; thinkingLevel: ThinkingLevel }> {
+  const all: Array<{ model: string; thinkingLevel: ThinkingLevel }> = [
+    { model: PRIMARY_MODEL_NAME, thinkingLevel: ThinkingLevel.LOW },
+    { model: SECONDARY_MODEL_NAME, thinkingLevel: ThinkingLevel.MINIMAL },
+  ];
+  const now = Date.now();
+  const ready = all.filter((c) => (modelBusyUntil[c.model] || 0) <= now);
+  const busy = all.filter((c) => (modelBusyUntil[c.model] || 0) > now);
+  return [...ready, ...busy];
+}
+
+function extractGeminiErrorInfo(err: unknown): {
+  status: number;
+  code: string;
+  userMessage: string;
+  detail: string;
+  retryable: boolean;
+} {
+  const rawMsg = err instanceof Error ? err.message : String(err || 'Unknown error');
+  const statusMatch = rawMsg.match(/\b(400|401|403|404|429|500|502|503|504)\b/);
+  const numericStatus =
+    typeof (err as { status?: unknown })?.status === 'number'
+      ? (err as { status: number }).status
+      : statusMatch
+      ? Number(statusMatch[1])
+      : 502;
+
+  if (
+    numericStatus === 403 ||
+    rawMsg.includes('PERMISSION_DENIED') ||
+    rawMsg.includes('API_KEY_INVALID')
+  ) {
+    return {
+      status: 403,
+      code: 'API_KEY_ERROR',
+      userMessage: 'Gemini API key permission or configuration issue. Check Settings > Secrets.',
+      detail: rawMsg.slice(0, 220),
+      retryable: false,
+    };
+  }
+  if (numericStatus === 429 || rawMsg.includes('RESOURCE_EXHAUSTED')) {
+    return {
+      status: 429,
+      code: 'RATE_LIMITED',
+      userMessage: 'Gemini is temporarily busy. Using Local Demo Mentor for this reply.',
+      detail: rawMsg.slice(0, 220),
+      retryable: true,
+    };
+  }
+  if (
+    numericStatus === 503 ||
+    numericStatus === 504 ||
+    numericStatus === 500 ||
+    rawMsg.includes('UNAVAILABLE') ||
+    rawMsg.includes('high demand')
+  ) {
+    return {
+      status: 503,
+      code: 'MODEL_BUSY',
+      userMessage: 'Live AI is experiencing temporary high demand. Using Local Demo Mentor right now.',
+      detail: rawMsg.slice(0, 220),
+      retryable: true,
+    };
+  }
+  if (numericStatus === 404 || rawMsg.includes('NOT_FOUND')) {
+    return {
+      status: 502,
+      code: 'MODEL_NOT_FOUND',
+      userMessage: 'Configured Gemini model was not found.',
+      detail: rawMsg.slice(0, 220),
+      retryable: true,
+    };
+  }
+  return {
+    status: 502,
+    code: 'UPSTREAM_ERROR',
+    userMessage: 'Could not reach Gemini right now.',
+    detail: rawMsg.slice(0, 220),
+    retryable: true,
+  };
+}
+
+async function generateWithFastFallback(
+  client: GoogleGenAI,
+  params: {
+    contents: string;
+    systemInstruction: string;
+    responseMimeType?: string;
+    responseSchema?: unknown;
+  }
+): Promise<{ text: string; model: string }> {
+  const candidates = getOrderedCandidates();
+
+  let lastErr: unknown = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    try {
+      const response = await client.models.generateContent({
+        model: candidate.model,
+        contents: params.contents,
+        config: {
+          systemInstruction: params.systemInstruction,
+          thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
+          ...(params.responseMimeType ? { responseMimeType: params.responseMimeType } : {}),
+          ...(params.responseSchema ? { responseSchema: params.responseSchema as never } : {}),
+        },
+      });
+      const text = (response.text || '').trim();
+      if (text) {
+        return { text, model: candidate.model };
+      }
+      lastErr = new Error('Empty response from Gemini');
+    } catch (err) {
+      lastErr = err;
+      const info = extractGeminiErrorInfo(err);
+      if (info.code === 'MODEL_BUSY' || info.code === 'RATE_LIMITED') {
+        markModelBusy(candidate.model);
+      }
+      if (!info.retryable) throw err;
+    }
+  }
+  throw lastErr || new Error('All Gemini models failed.');
+}
 
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -19,6 +150,8 @@ function getGeminiClient(): GoogleGenAI | null {
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
+      timeout: 12000,
+      retryOptions: { attempts: 1 },
       headers: {
         'User-Agent': 'aistudio-build',
       },
@@ -30,6 +163,8 @@ interface MentorContextPayload {
   name?: string;
   academicLevel?: string;
   branch?: string;
+  experienceLevel?: string;
+  currentPage?: string;
   careerPath?: string;
   careerGoal?: string;
   interests?: string[];
@@ -56,6 +191,8 @@ function sanitizeString(input: unknown, maxLen = 600): string {
 function buildMentorSystemInstruction(ctx: MentorContextPayload): string {
   const level = sanitizeString(ctx.academicLevel, 60) || 'Student';
   const branch = sanitizeString(ctx.branch, 80);
+  const experience = sanitizeString(ctx.experienceLevel, 40) || 'beginner';
+  const currentPage = sanitizeString(ctx.currentPage, 40) || 'home';
   const pathName = sanitizeString(ctx.careerPath, 80) || 'Exploring options';
   const goal = sanitizeString(ctx.careerGoal, 160);
   const name = sanitizeString(ctx.name, 60) || 'Student';
@@ -63,11 +200,17 @@ function buildMentorSystemInstruction(ctx: MentorContextPayload): string {
     ? ctx.interests.slice(0, 8).map((i) => sanitizeString(i, 40)).filter(Boolean).join(', ')
     : '';
 
+  const lowerLevel = level.toLowerCase();
+  const isFirstYear =
+    lowerLevel.includes('1st') || lowerLevel.includes('12th') || experience === 'beginner';
+
   return [
-    `You are CareerOS, a warm, encouraging, personalized AI career mentor for ${name}.`,
+    `You are CareerOS, a warm, cute, encouraging AI career guide & mentor for ${name}.`,
     `Student Profile:`,
     `- Academic Level: ${level}`,
     branch ? `- Engineering Branch: ${branch}` : null,
+    `- Experience Level: ${experience === 'beginner' ? 'Beginner / New to this' : 'Knows a little / Exploring more'}`,
+    `- Active Screen in App: ${currentPage}`,
     `- Active Career Path: ${pathName}`,
     goal ? `- Stated Goal: ${goal}` : null,
     interests ? `- Interests: ${interests}` : null,
@@ -83,15 +226,16 @@ function buildMentorSystemInstruction(ctx: MentorContextPayload): string {
       : null,
     '',
     `Mentoring Rules (Strict):`,
-    `1. Adapt tone, vocabulary, and examples specifically to ${level}.`,
-    `   - For 12th Grade MPC: Keep explanations simple, non-intimidating, exploratory, light (2 study days/week), no advanced engineering jargon without a plain-language analogy, and no pressure for daily streaks.`,
-    `   - For B.Tech 1st Year: Help them connect branch fundamentals with career discovery and light beginner projects.`,
-    `   - For B.Tech 2nd & 3rd Year: Support structured skill building, portfolio projects, internships, and deadlines.`,
-    `2. Explain technical terms simply and give one concrete, relatable example.`,
+    `1. Adapt vocabulary, depth, and examples specifically to ${level} and ${experience}:`,
+    isFirstYear
+      ? `   - BEGINNER / 1ST-YEAR MODE: Use very simple, warm everyday English. NEVER assume prior knowledge of APIs, GitHub, deployment, frameworks, compilers, or industry jargon. Whenever ANY technical term appears, briefly explain what it means in plain words right away. Give small, numbered step-by-step instructions and reassure the student that no question is too basic.`
+      : `   - 2ND / 3RD / 4TH-YEAR MODE: Provide practical, structured technical guidance covering real-world projects, internships, APIs, deployment, Git/GitHub workflows, development tools, and specialized career tracks while staying encouraging and clear.`,
+    `   - For 12th Grade MPC: Keep advice light, exploratory, and zero-pressure alongside board/entrance prep.`,
+    `2. Use the student's current app section ("${currentPage}") as helpful context when they ask what to do next or ask about what's on their screen.`,
     `3. Respect the student's choices; never force a path or schedule.`,
     `4. NEVER promise guaranteed jobs, admissions, or scholarships.`,
-    `5. NEVER claim you updated app state or verified live external feeds—be transparent that CareerOS opportunities and roadmaps are educational guidance.`,
-    `6. Keep responses clear, structured (short paragraphs or 2-4 crisp bullet points), and under 220 words unless asked for a deeper walkthrough.`,
+    `5. NEVER claim you modified their app data or verified live external websites—be transparent that CareerOS opportunities and roadmaps are educational guidance.`,
+    `6. Keep responses clear, friendly, structured (short paragraphs or 2-4 crisp bullet points), and concise unless asked for a deeper walkthrough.`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -108,7 +252,7 @@ interface GeneratedQuizQuestion {
 function validateGeneratedQuiz(raw: unknown): GeneratedQuizQuestion[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const sanitized: GeneratedQuizQuestion[] = [];
-  for (let i = 0; i < Math.min(raw.length, 4); i++) {
+  for (let i = 0; i < Math.min(raw.length, 5); i++) {
     const item = raw[i] as Record<string, unknown>;
     if (!item || typeof item !== 'object') return null;
     const question = sanitizeString(item.question, 260);
@@ -131,7 +275,7 @@ function validateGeneratedQuiz(raw: unknown): GeneratedQuizQuestion[] | null {
       explanation,
     });
   }
-  return sanitized.length >= 2 ? sanitized : null;
+  return sanitized.length >= 3 ? sanitized : null;
 }
 
 async function startServer() {
@@ -142,7 +286,7 @@ async function startServer() {
     const client = getGeminiClient();
     res.json({
       geminiConfigured: Boolean(client),
-      model: client ? MODEL_NAME : null,
+      model: client ? getOrderedCandidates()[0].model : null,
     });
   });
 
@@ -175,7 +319,7 @@ async function startServer() {
 
     const historyTurns: ChatHistoryTurn[] = Array.isArray(body?.history)
       ? body.history
-          .slice(-10)
+          .slice(-6)
           .filter(
             (t): t is ChatHistoryTurn =>
               Boolean(t) &&
@@ -185,7 +329,7 @@ async function startServer() {
           )
           .map((t) => ({
             role: t.role,
-            content: sanitizeString(t.content, 800),
+            content: sanitizeString(t.content, 500),
           }))
       : [];
 
@@ -197,33 +341,136 @@ async function startServer() {
       ? `Recent conversation:\n${conversationBlock}\n\nStudent's latest message: ${userMessage}`
       : userMessage;
 
+    const systemInstruction = `${buildMentorSystemInstruction(context)}\nKeep replies brisk, friendly, and direct (under 130 words unless asked for a detailed walkthrough).`;
+
     try {
-      const response = await client.models.generateContent({
-        model: MODEL_NAME,
+      const { text: reply, model } = await generateWithFastFallback(client, {
         contents: prompt,
-        config: {
-          systemInstruction: buildMentorSystemInstruction(context),
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        },
+        systemInstruction,
       });
-
-      const reply = (response.text || '').trim();
-      if (!reply) {
-        res.status(502).json({
-          error: 'Received an empty response from Gemini.',
-          code: 'EMPTY_RESPONSE',
-        });
-        return;
-      }
-
-      res.json({ ok: true, mode: 'gemini', reply });
+      res.json({ ok: true, mode: 'gemini', model, reply });
     } catch (err) {
-      console.error('Gemini mentor error:', err instanceof Error ? err.message : 'Unknown error');
-      res.status(502).json({
-        error: 'Could not reach Gemini right now. You can continue using the local demo mentor.',
-        code: 'UPSTREAM_ERROR',
+      const info = extractGeminiErrorInfo(err);
+      console.error('Gemini mentor error:', info.detail);
+      res.status(info.status).json({
+        error: info.userMessage,
+        code: info.code,
       });
     }
+  });
+
+  app.post('/api/ai/mentor/stream', async (req, res) => {
+    const client = getGeminiClient();
+    if (!client) {
+      res.status(503).json({
+        error: 'Gemini API key is not configured on the server. Using local demo mentor.',
+        code: 'GEMINI_NOT_CONFIGURED',
+      });
+      return;
+    }
+
+    const body = req.body as {
+      message?: unknown;
+      history?: unknown;
+      studentContext?: unknown;
+    };
+
+    const userMessage = sanitizeString(body?.message, 1200);
+    if (!userMessage) {
+      res.status(400).json({ error: 'Please enter a message for your mentor.' });
+      return;
+    }
+
+    const context: MentorContextPayload =
+      body?.studentContext && typeof body.studentContext === 'object'
+        ? (body.studentContext as MentorContextPayload)
+        : {};
+
+    const historyTurns: ChatHistoryTurn[] = Array.isArray(body?.history)
+      ? body.history
+          .slice(-6)
+          .filter(
+            (t): t is ChatHistoryTurn =>
+              Boolean(t) &&
+              typeof t === 'object' &&
+              (t.role === 'user' || t.role === 'assistant') &&
+              typeof t.content === 'string'
+          )
+          .map((t) => ({
+            role: t.role,
+            content: sanitizeString(t.content, 500),
+          }))
+      : [];
+
+    const conversationBlock = historyTurns
+      .map((t) => `${t.role === 'user' ? 'Student' : 'CareerOS Mentor'}: ${t.content}`)
+      .join('\n');
+
+    const prompt = conversationBlock
+      ? `Recent conversation:\n${conversationBlock}\n\nStudent's latest message: ${userMessage}`
+      : userMessage;
+
+    const systemInstruction = `${buildMentorSystemInstruction(context)}\nKeep replies brisk, friendly, and direct (under 130 words unless asked for a detailed walkthrough).`;
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    const writeEvent = (payload: Record<string, unknown>) => {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    const candidates = getOrderedCandidates();
+
+    let lastErr: unknown = null;
+    for (const candidate of candidates) {
+      let emittedAnyChunk = false;
+      try {
+        const stream = await client.models.generateContentStream({
+          model: candidate.model,
+          contents: prompt,
+          config: {
+            systemInstruction,
+            thinkingConfig: { thinkingLevel: candidate.thinkingLevel },
+          },
+        });
+
+        let fullText = '';
+        for await (const chunk of stream) {
+          const delta = chunk.text || '';
+          if (delta) {
+            emittedAnyChunk = true;
+            fullText += delta;
+            writeEvent({ type: 'chunk', text: delta });
+          }
+        }
+
+        if (fullText.trim()) {
+          writeEvent({ type: 'done', model: candidate.model });
+          res.end();
+          return;
+        }
+        lastErr = new Error('Received an empty response from Gemini.');
+      } catch (err) {
+        lastErr = err;
+        const info = extractGeminiErrorInfo(err);
+        if (info.code === 'MODEL_BUSY' || info.code === 'RATE_LIMITED') {
+          markModelBusy(candidate.model);
+        }
+        if (emittedAnyChunk || !info.retryable) {
+          console.error('Gemini mentor stream error:', info.detail);
+          writeEvent({ type: 'error', error: info.userMessage, code: info.code });
+          res.end();
+          return;
+        }
+      }
+    }
+
+    const finalInfo = extractGeminiErrorInfo(lastErr);
+    console.error('Gemini mentor stream fallback exhausted:', finalInfo.detail);
+    writeEvent({ type: 'error', error: finalInfo.userMessage, code: finalInfo.code });
+    res.end();
   });
 
   app.post('/api/ai/quiz', async (req, res) => {
@@ -240,13 +487,19 @@ async function startServer() {
       topicTitle?: unknown;
       topicDescription?: unknown;
       academicLevel?: unknown;
+      branch?: unknown;
+      experienceLevel?: unknown;
       careerPath?: unknown;
+      questionCount?: unknown;
     };
 
     const topicTitle = sanitizeString(body?.topicTitle, 140);
     const topicDescription = sanitizeString(body?.topicDescription, 300);
-    const academicLevel = sanitizeString(body?.academicLevel, 60) || '12th Grade MPC';
-    const careerPath = sanitizeString(body?.careerPath, 80) || 'Technology Exploration';
+    const academicLevel = sanitizeString(body?.academicLevel, 60) || 'B.Tech 1st Year';
+    const branch = sanitizeString(body?.branch, 40) || 'CSE';
+    const experienceLevel = sanitizeString(body?.experienceLevel, 40) || 'beginner';
+    const careerPath = sanitizeString(body?.careerPath, 80) || 'Software Engineering';
+    const qCount = Math.min(5, Math.max(3, Number(body?.questionCount) || 3));
 
     if (!topicTitle) {
       res.status(400).json({ error: 'Topic title is required to generate a quiz.' });
@@ -254,34 +507,28 @@ async function startServer() {
     }
 
     try {
-      const response = await client.models.generateContent({
-        model: MODEL_NAME,
-        contents: `Create a short 3-question single-choice quiz on "${topicTitle}" (${topicDescription}) for a ${academicLevel} student exploring ${careerPath}. Keep questions encouraging, accurate, and directly aligned with the topic.`,
-        config: {
-          systemInstruction:
-            'You are an educational quiz designer. Return exactly 3 single-choice questions with 4 clear options each, one correctIndex (0 to 3), and a concise, encouraging explanation.',
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                question: { type: Type.STRING },
-                options: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-                correctIndex: { type: Type.INTEGER },
-                explanation: { type: Type.STRING },
+      const { text: rawText } = await generateWithFastFallback(client, {
+        contents: `Create a ${qCount}-question single-choice quiz specifically about "${topicTitle}" (${topicDescription}) for a ${academicLevel} ${branch} student (${experienceLevel} experience) exploring ${careerPath}. Keep questions accurate, beginner-accessible, and directly testing the topic.`,
+        systemInstruction: `You are an educational quiz designer. Return exactly ${qCount} single-choice questions with 4 clear options each, one correctIndex (0 to 3), and a concise, encouraging explanation.`,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              question: { type: Type.STRING },
+              options: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
               },
-              required: ['question', 'options', 'correctIndex', 'explanation'],
+              correctIndex: { type: Type.INTEGER },
+              explanation: { type: Type.STRING },
             },
+            required: ['question', 'options', 'correctIndex', 'explanation'],
           },
         },
       });
 
-      const rawText = (response.text || '').trim();
       const parsed = JSON.parse(rawText);
       const validated = validateGeneratedQuiz(parsed);
       if (!validated) {
@@ -294,12 +541,99 @@ async function startServer() {
 
       res.json({ ok: true, mode: 'gemini', questions: validated });
     } catch (err) {
-      console.error('Gemini quiz error:', err instanceof Error ? err.message : 'Unknown error');
-      res.status(502).json({
-        error: 'Unable to generate an AI quiz right now.',
-        code: 'UPSTREAM_ERROR',
+      const info = extractGeminiErrorInfo(err);
+      console.error('Gemini quiz error:', info.detail);
+      res.status(info.status).json({
+        error: info.userMessage,
+        code: info.code,
       });
     }
+  });
+
+  app.post('/api/ai/coach', async (req, res) => {
+    const client = getGeminiClient();
+    if (!client) {
+      res.status(503).json({
+        error: 'Gemini API key is not configured on the server.',
+        code: 'GEMINI_NOT_CONFIGURED',
+      });
+      return;
+    }
+
+    const body = req.body as {
+      name?: unknown;
+      branch?: unknown;
+      academicLevel?: unknown;
+      experienceLevel?: unknown;
+      dailyStudyMinutes?: unknown;
+      careerPath?: unknown;
+      todayTasks?: unknown;
+      recentQuizSummary?: unknown;
+      missedDaysCount?: unknown;
+      flamePoints?: unknown;
+    };
+
+    const name = sanitizeString(body?.name, 60) || 'Student';
+    const branch = sanitizeString(body?.branch, 40) || 'CSE';
+    const level = sanitizeString(body?.academicLevel, 60) || 'B.Tech 1st Year';
+    const experience = sanitizeString(body?.experienceLevel, 40) || 'beginner';
+    const dailyMinutes = Number(body?.dailyStudyMinutes) || 90;
+    const careerPath = sanitizeString(body?.careerPath, 80) || 'Exploring paths';
+    const todayTasks = sanitizeString(body?.todayTasks, 300) || 'Core foundation session';
+    const quizSummary = sanitizeString(body?.recentQuizSummary, 160) || 'No quizzes submitted yet';
+    const missedDays = Number(body?.missedDaysCount) || 0;
+    const flamePoints = Number(body?.flamePoints) || 0;
+
+    try {
+      const { text: rawCoachText } = await generateWithFastFallback(client, {
+        contents: `Generate a concise, warm, non-judgmental daily study-coach note for ${name} (${level}, ${branch}, ${experience}, ${dailyMinutes} min/day budget, goal: ${careerPath}). Today's tasks: ${todayTasks}. Recent quiz: ${quizSummary}. Missed days count: ${missedDays}. Flame points: ${flamePoints}.`,
+        systemInstruction:
+          'You are CareerOS Study Coach. Be encouraging, concise, and never shame the student for missed days or low quiz scores. Return JSON with 3 short plain-text fields: message (1-2 warm sentences), whyTodayMatters (1-2 sentences explaining why today tasks matter), and adaptationTip (1 practical adjustment tip).',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            message: { type: Type.STRING },
+            whyTodayMatters: { type: Type.STRING },
+            adaptationTip: { type: Type.STRING },
+          },
+          required: ['message', 'whyTodayMatters', 'adaptationTip'],
+        },
+      });
+
+      const parsed = JSON.parse((rawCoachText || '{}').trim()) as Record<string, unknown>;
+      const message = sanitizeString(parsed.message, 320);
+      const whyTodayMatters = sanitizeString(parsed.whyTodayMatters, 320);
+      const adaptationTip = sanitizeString(parsed.adaptationTip, 320);
+      if (!message || !whyTodayMatters || !adaptationTip) {
+        res.status(502).json({ error: 'Invalid coach response format.' });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        mode: 'gemini',
+        coach: {
+          message,
+          whyTodayMatters,
+          adaptationTip,
+          mode: 'gemini',
+          updatedAtISO: new Date().toISOString(),
+        },
+      });
+    } catch (err) {
+      const info = extractGeminiErrorInfo(err);
+      console.error('Gemini coach error:', info.detail);
+      res.status(info.status).json({
+        error: info.userMessage,
+        code: info.code,
+      });
+    }
+  });
+
+  // Never let unknown /api/* requests fall through to index.html (<!doctype html>)
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.', code: 'NOT_FOUND' });
   });
 
   const isProd = process.env.NODE_ENV === 'production';

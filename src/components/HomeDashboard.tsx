@@ -3,12 +3,13 @@ import {
   ArrowRight,
   Bookmark,
   Briefcase,
-  Check,
+  Calendar,
   Compass,
-  Lock,
+  Flame,
   Pencil,
   Star,
   Target,
+  Trophy,
   Zap,
 } from 'lucide-react';
 import {
@@ -17,8 +18,11 @@ import {
   CAREER_PATHS,
   SAMPLE_OPPORTUNITIES,
 } from '../data/careerContent';
+import { DEPARTMENT_CONFIGS } from '../data/cseFirstYearData';
 import type { AppState, NavPage } from '../types';
+import { getDefaultTimezone, getLocalDateStringInTimezone } from '../utils/streakEngine';
 import { computeDerivedStats, isOpportunityExpired } from '../utils/storage';
+import { isBranchFullPlanSupported } from '../utils/studyPlanner';
 import {
   AchievementMedalVisual,
   CuteRobotAgent,
@@ -45,11 +49,30 @@ function getVisualBadgesForPath(pathId: AppState['profile']['selectedPathId']): 
     case 'data_science':
       return ['PY', 'ML', 'SQL'];
     case 'iot_robotics':
+    case 'ece_embedded_iot':
+    case 'mech_robotics_ev':
       return ['IOT', 'PWM', 'C++'];
+    case 'mech_cad_design':
+    case 'mech_thermal_mfg':
+      return ['CAD', 'GD&T', 'FEA'];
+    case 'civil_structural':
+    case 'civil_bim_smartcity':
+      return ['CAD', 'BIM', 'GIS'];
+    case 'ece_vlsi':
+      return ['RTL', 'HDL', 'SOC'];
+    case 'eee_power_ev':
+    case 'eee_automation':
+      return ['EV', 'PLC', 'PWR'];
     case 'cybersecurity':
       return ['TLS', 'NET', 'SEC'];
     case 'cloud_devops':
       return ['CLI', 'CI', 'APP'];
+    case 'backend':
+      return ['API', 'SQL', 'GIT'];
+    case 'qa_testing':
+      return ['QA', 'TEST', 'CI'];
+    case 'undecided':
+      return ['C', 'JAVA', 'GIT'];
     case 'tech_explorer':
       return ['CSE', 'AI', 'IOT'];
     default:
@@ -63,13 +86,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onToggleSaveOpportunity,
   onAskMentorPrompt,
 }) => {
-  const { profile } = state;
+  const { profile, streak } = state;
   const stats = computeDerivedStats(state);
-  const pathMeta = CAREER_PATHS[profile.selectedPathId];
+  const pathMeta = CAREER_PATHS[profile.selectedPathId] || CAREER_PATHS.undecided;
   const isMpc = profile.academicLevel === '12th_mpc';
+  const fullCsePlan = isBranchFullPlanSupported(profile);
+  const branchConfig = profile.branch ? DEPARTMENT_CONFIGS[profile.branch] : undefined;
+
+  const tz = profile.timezone || getDefaultTimezone();
+  const todayISO = getLocalDateStringInTimezone(tz);
+  const todayPendingTask = state.dailyTasks.find(
+    (t) => t.scheduledDateISO === todayISO && t.status !== 'completed'
+  );
 
   const relevantOpportunities = SAMPLE_OPPORTUNITIES.filter(
-    (o) => !isOpportunityExpired(o.deadlineISO) && o.eligibilityLevels.includes(profile.academicLevel)
+    (o) =>
+      !isOpportunityExpired(o.deadlineISO) &&
+      o.eligibilityLevels.includes(profile.academicLevel) &&
+      (!profile.branch || !o.relevantBranches || o.relevantBranches.includes(profile.branch))
   ).slice(0, 2);
 
   const unlockedAchievements = ACHIEVEMENTS.filter((a) =>
@@ -77,12 +111,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   );
   const latestAchievement = unlockedAchievements[0] || null;
 
-  // Flatten first 4 roadmap topics for the 4-node horizontal roadmap preview
-  const roadmapPreviewTopics = state.stages.flatMap((s) => s.topics).slice(0, 4);
+  const tomorrowTask = state.dailyTasks.find((t) => t.scheduledDateISO > todayISO) || null;
+  const firstShortGoal = state.shortTermGoals[0] || null;
+
+  const branchLabel = profile.branch || 'B.Tech';
 
   const heroSubtitle = isMpc
     ? `Exploring ${pathMeta.shortTitle} at a calm ${profile.studyDaysPerWeek}-day weekly pace.`
-    : 'Ready to take another step towards your dream career?';
+    : fullCsePlan
+    ? profile.experienceLevel === 'beginner'
+      ? `Your ${branchLabel} foundation plan fits cleanly inside ${profile.dailyStudyMinutes} min/day.`
+      : `Building ${branchLabel} mastery + career projects in ${profile.dailyStudyMinutes} min/day.`
+    : `Tailored for ${branchLabel} · Ready for your next step.`;
+
+  const goalDisplayLabel = profile.longTermGoalUndecided
+    ? `Exploring ${profile.branch || 'Engineering'} Paths (Undecided)`
+    : profile.careerGoal || pathMeta.title;
 
   return (
     <div className="space-y-5">
@@ -92,7 +136,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
       >
         <div className="lg:col-span-9 relative overflow-hidden rounded-[28px] border border-white/90 bg-gradient-to-r from-white/85 via-[#E4ECFF]/90 to-[#C8C1FF]/85 backdrop-blur-md p-6 sm:p-7 shadow-[0_16px_40px_-20px_rgba(91,77,240,0.28)]">
-          {/* Subtle decorative rising graph shapes matching screenshot */}
           <svg
             aria-hidden="true"
             viewBox="0 0 260 180"
@@ -112,42 +155,90 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </svg>
 
           <div className="relative z-10 space-y-4">
-            <div>
-              <p className="text-xs font-semibold text-[#5B4DF0] mb-1">
-                {ACADEMIC_LEVEL_LABELS[profile.academicLevel]}
-                {!isMpc && profile.branch ? ` · ${profile.branch}` : ''} · {pathMeta.shortTitle}
-              </p>
-              <h1 className="text-2xl sm:text-[30px] font-extrabold text-[#1E1B4B] tracking-tight leading-tight">
-                {getTimeGreeting()}, {profile.name || 'Student'}!
-              </h1>
-              <p className="mt-1 text-sm sm:text-base text-[#312E81]/85">{heroSubtitle}</p>
-            </div>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-[#5B4DF0] mb-1">
+                  {ACADEMIC_LEVEL_LABELS[profile.academicLevel]}
+                  {!isMpc && profile.branch ? ` · ${profile.branch}` : ''} · {pathMeta.shortTitle}
+                </p>
+                <h1 className="text-2xl sm:text-[30px] font-extrabold text-[#1E1B4B] tracking-tight leading-tight">
+                  {getTimeGreeting()}, {profile.name || 'Student'}!
+                </h1>
+                <p className="mt-1 text-sm sm:text-base text-[#312E81]/85">{heroSubtitle}</p>
+              </div>
 
-            {/* Frosted Goal Pill */}
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/85 backdrop-blur-sm border border-white shadow-xs max-w-full">
-              <span className="w-6 h-6 rounded-full bg-[#EEF2FF] text-[#5B4DF0] flex items-center justify-center shrink-0">
-                <Target className="w-3.5 h-3.5" />
-              </span>
-              <span className="text-xs sm:text-sm text-[#1E1B4B] truncate">
-                <strong className="font-bold">Your Goal:</strong>{' '}
-                {profile.careerGoal || pathMeta.title}
-              </span>
+              {/* Fire-Symbol Streak Readout */}
               <button
                 type="button"
-                onClick={() => onNavigate('settings')}
-                aria-label="Edit your career goal"
-                className="p-1 rounded-full text-[#5B4DF0] hover:bg-[#EEF2FF] transition-colors shrink-0"
+                onClick={() => onNavigate('progress')}
+                aria-label={`Streak: ${streak.flamePoints} flame points, ${streak.consecutiveDays} consecutive days`}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/90 border border-white shadow-xs hover:bg-white transition-colors shrink-0"
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <span className="w-7 h-7 rounded-full bg-[#FFF7ED] text-[#EA580C] flex items-center justify-center">
+                  <Flame className="w-4 h-4 fill-current" />
+                </span>
+                <div className="text-left leading-tight">
+                  <div className="text-xs font-extrabold text-[#1E1B4B] tabular-nums">
+                    🔥 {streak.flamePoints} pts
+                  </div>
+                  <div className="text-[11px] font-medium text-[#64748B] tabular-nums">
+                    {streak.consecutiveDays}d streak
+                  </div>
+                </div>
               </button>
+            </div>
+
+            {/* Frosted Goal Pill + Dedicated Update Goals & Study Plan Triggers */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/85 backdrop-blur-sm border border-white shadow-xs max-w-full">
+                <span className="w-6 h-6 rounded-full bg-[#EEF2FF] text-[#5B4DF0] flex items-center justify-center shrink-0">
+                  <Target className="w-3.5 h-3.5" />
+                </span>
+                <span className="text-xs sm:text-sm text-[#1E1B4B] truncate">
+                  <strong className="font-bold">Long-Term Goal:</strong> {goalDisplayLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('goals')}
+                  aria-label="Update long-term and short-term goals"
+                  className="p-1 rounded-full text-[#5B4DF0] hover:bg-[#EEF2FF] transition-colors shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('goals')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 hover:bg-white border border-white text-xs font-semibold text-[#5B4DF0] shadow-xs whitespace-nowrap"
+              >
+                <Target className="w-3.5 h-3.5" />
+                <span>Update Goals</span>
+              </button>
+
+              {!isMpc && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('planner')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/85 hover:bg-white border border-white text-xs font-semibold text-[#312E81] shadow-xs whitespace-nowrap"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-[#5B4DF0]" />
+                  <span>
+                    {fullCsePlan
+                      ? `Today's Study Plan (${stats.todayTasksCompleted}/${stats.todayTasksTotal})`
+                      : 'Branch Study Plan'}
+                  </span>
+                </button>
+              )}
             </div>
 
             {/* Frosted Progress Card */}
             <div className="rounded-2xl bg-white/75 backdrop-blur-sm border border-white/90 px-4 py-3 space-y-2 max-w-xl shadow-xs">
               <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#1E1B4B]">
                 <span>
-                  Your Learning Progress ({stats.completedTopics}/{stats.totalTopics} topics ·{' '}
-                  {stats.streakValue} {stats.streakUnitLabel})
+                  {fullCsePlan
+                    ? `${branchLabel} Progress (${stats.completedTasksCount}/${stats.totalTasksCount} tasks · ${stats.completedTopics}/${stats.totalTopics} topics)`
+                    : `Your Learning Progress (${stats.completedTopics}/${stats.totalTopics} topics · ${streak.flamePoints} pts)`}
                 </span>
                 <span className="font-mono font-bold text-[#312E81] tabular-nums">
                   {stats.progressPercent}%
@@ -181,7 +272,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             type="button"
             onClick={() =>
               onAskMentorPrompt(
-                stats.nextRecommendedTopic
+                todayPendingTask
+                  ? `Help me start today's study task "${todayPendingTask.title}" (${todayPendingTask.estimatedMinutes} min).`
+                  : stats.nextRecommendedTopic
                   ? `Explain "${stats.nextRecommendedTopic.topic.title}" simply and tell me how to start.`
                   : 'Review my roadmap and suggest what to explore next.'
               )
@@ -189,10 +282,43 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             aria-label="Ask CareerOS AI companion"
             className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C5DF6] rounded-full transition-transform hover:-translate-y-0.5"
           >
-            <CuteRobotAgent className="w-28 h-28 sm:w-32 sm:h-32 lg:w-36 lg:h-36 drop-shadow-md" />
+            <CuteRobotAgent
+              mood="waving"
+              className="w-28 h-28 sm:w-32 sm:h-32 lg:w-36 lg:h-36 drop-shadow-md"
+            />
           </button>
         </div>
       </section>
+
+      {/* Branch-Aware Notice for non-CSE BTech departments */}
+      {!isMpc && !fullCsePlan && branchConfig && (
+        <section className="rounded-[24px] border border-[#FDE68A] bg-[#FFFBEB]/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-[#92400E]">
+              {branchConfig.displayName} · Branch-Aware Mode
+            </p>
+            <p className="text-xs text-[#78350F] leading-relaxed">
+              {branchConfig.pendingNotice}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('planner')}
+              className="px-4 py-2 rounded-full text-xs font-semibold bg-white border border-[#FCD34D] text-[#92400E] whitespace-nowrap"
+            >
+              View Branch Options
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('explorer')}
+              className="px-4 py-2 rounded-full text-xs font-semibold bg-[#5B4DF0] text-white whitespace-nowrap"
+            >
+              Open Career Explorer
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Middle Row: Your Next Step + Your Career Roadmap */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -201,13 +327,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           aria-labelledby="next-step-heading"
           className="careeros-surface careeros-glass lg:col-span-6 rounded-[26px] p-5 sm:p-6 flex flex-col justify-between gap-4"
         >
-          <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#6C5DF6] to-[#8B7FF9] text-white flex items-center justify-center shadow-xs">
-              <Zap className="w-3.5 h-3.5" />
-            </span>
-            <h2 id="next-step-heading" className="text-base font-bold text-[#1E1B4B]">
-              Your Next Step
-            </h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#6C5DF6] to-[#8B7FF9] text-white flex items-center justify-center shadow-xs">
+                <Zap className="w-3.5 h-3.5" />
+              </span>
+              <h2 id="next-step-heading" className="text-base font-bold text-[#1E1B4B]">
+                {fullCsePlan && todayPendingTask ? 'Today’s Next Study Task' : 'Your Next Step'}
+              </h2>
+            </div>
+
+            {fullCsePlan && (
+              <span className="text-[11px] font-semibold text-[#5B4DF0] tabular-nums">
+                Events: {stats.eventsLoggedCount}/2–3 target
+              </span>
+            )}
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -216,7 +350,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               className="w-36 h-28 shrink-0"
             />
             <div className="space-y-2 text-center sm:text-left flex-1 min-w-0">
-              {stats.nextRecommendedTopic ? (
+              {fullCsePlan && todayPendingTask ? (
+                <>
+                  <h3 className="text-base sm:text-lg font-bold text-[#1E1B4B] leading-snug">
+                    {todayPendingTask.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed line-clamp-2">
+                    {todayPendingTask.instructions}
+                  </p>
+                  <p className="text-[11px] font-medium text-[#5B4DF0] tabular-nums">
+                    {todayPendingTask.estimatedMinutes} min · Pass {todayPendingTask.quizPassThreshold}% check to earn day credit
+                  </p>
+                </>
+              ) : stats.nextRecommendedTopic ? (
                 <>
                   <h3 className="text-base sm:text-lg font-bold text-[#1E1B4B] leading-snug">
                     {stats.nextRecommendedTopic.topic.title}
@@ -236,12 +382,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </>
               )}
 
-              <div className="pt-1">
-                {stats.nextRecommendedTopic ? (
+              <div className="pt-1 flex flex-wrap justify-center sm:justify-start gap-2">
+                {fullCsePlan && todayPendingTask ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('planner')}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#6C5DF6] to-[#8B7FF9] hover:from-[#5B4DF0] hover:to-[#7C6AF6] shadow-[0_8px_20px_-8px_rgba(91,77,240,0.6)] transition-all whitespace-nowrap"
+                  >
+                    <span>Open Today’s Study Plan</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : stats.nextRecommendedTopic ? (
                   <button
                     type="button"
                     onClick={() => onNavigate('learn', stats.nextRecommendedTopic?.topic.id)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#6C5DF6] to-[#8B7FF9] hover:from-[#5B4DF0] hover:to-[#7C6AF6] shadow-[0_8px_20px_-8px_rgba(91,77,240,0.6)] transition-all"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#6C5DF6] to-[#8B7FF9] hover:from-[#5B4DF0] hover:to-[#7C6AF6] shadow-[0_8px_20px_-8px_rgba(91,77,240,0.6)] transition-all whitespace-nowrap"
                   >
                     <span>
                       {stats.nextRecommendedTopic.topic.status === 'quiz_due'
@@ -254,10 +409,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('progress')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#6C5DF6] to-[#8B7FF9]"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#6C5DF6] to-[#8B7FF9] whitespace-nowrap"
                   >
                     <span>View Progress</span>
                     <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+
+                {!isMpc && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('explorer')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold bg-[#EEF2FF] text-[#312E81] hover:bg-[#E0DCFF] transition-colors whitespace-nowrap"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-[#5B4DF0]" />
+                    <span>Career Explorer</span>
                   </button>
                 )}
               </div>
@@ -265,7 +431,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </section>
 
-        {/* Your Career Roadmap */}
+        {/* Your Clear Live Flowchart Preview */}
         <section
           aria-labelledby="roadmap-preview-heading"
           className="careeros-surface careeros-glass lg:col-span-6 rounded-[26px] p-5 sm:p-6 flex flex-col justify-between gap-4"
@@ -276,7 +442,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <Compass className="w-4 h-4" />
               </span>
               <h2 id="roadmap-preview-heading" className="text-base font-bold text-[#1E1B4B]">
-                Your Career Roadmap
+                Study Flowchart
               </h2>
             </div>
             <button
@@ -284,61 +450,83 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               onClick={() => onNavigate('roadmap')}
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B4DF0] hover:text-[#312E81] whitespace-nowrap"
             >
-              <span>View Full Roadmap</span>
+              <span>Open Flowchart</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Horizontal 4-node connected timeline matching screenshot */}
-          <div className="relative py-3">
-            <div
-              aria-hidden="true"
-              className="hidden sm:block absolute left-8 right-8 top-8 border-t-2 border-dashed border-[#C7C2FA]"
-            />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
-              {roadmapPreviewTopics.map((topic, idx) => {
-                const isDone = topic.status === 'completed';
-                const isCurrent =
-                  topic.status === 'ready' ||
-                  topic.status === 'in_progress' ||
-                  topic.status === 'quiz_due';
-
-                return (
-                  <button
-                    key={topic.id}
-                    type="button"
-                    onClick={() => onNavigate('learn', topic.id)}
-                    className="flex flex-col items-center text-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6C5DF6] rounded-2xl p-1"
+          {/* Connected Minimal Flowchart Nodes */}
+          <div className="flex flex-col sm:flex-row sm:items-stretch gap-2">
+            {[
+              {
+                step: 'Today',
+                title: todayPendingTask?.title || stats.nextRecommendedTopic?.topic.title || 'Today’s Task',
+                page: 'roadmap' as NavPage,
+                active: true,
+              },
+              {
+                step: 'Tomorrow',
+                title: tomorrowTask?.title || 'Next Session',
+                page: 'roadmap' as NavPage,
+                active: false,
+              },
+              {
+                step: 'Goals',
+                title: firstShortGoal
+                  ? `${state.shortTermGoals.length} Short-Term Goal${state.shortTermGoals.length > 1 ? 's' : ''}`
+                  : 'Add Goals',
+                page: 'goals' as NavPage,
+                active: false,
+              },
+              {
+                step: 'Career',
+                title: pathMeta.shortTitle,
+                page: 'explorer' as NavPage,
+                active: false,
+              },
+            ].map((node, idx, arr) => (
+              <React.Fragment key={node.step}>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(node.page)}
+                  className={`flex-1 min-w-0 text-left rounded-2xl p-3 border transition-all hover:-translate-y-0.5 flex flex-col justify-between gap-1 ${
+                    node.active
+                      ? 'bg-[#EEF2FF] border-[#6C5DF6] shadow-xs'
+                      : 'bg-white/95 border-[#DDD8FE] hover:border-[#8B7FF9]'
+                  }`}
+                >
+                  <span className="text-[10px] font-bold text-[#5B4DF0]">{node.step}</span>
+                  <span className="text-xs font-bold text-[#1E1B4B] line-clamp-2 leading-tight">
+                    {node.title}
+                  </span>
+                </button>
+                {idx < arr.length - 1 && (
+                  <div
+                    aria-hidden="true"
+                    className="hidden sm:flex items-center justify-center text-[#8B7FF9] shrink-0"
                   >
-                    <span
-                      className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold transition-transform group-hover:scale-105 ${
-                        isDone
-                          ? 'bg-gradient-to-br from-[#6C5DF6] to-[#8B7FF9] text-white shadow-sm'
-                          : isCurrent
-                          ? 'bg-gradient-to-br from-[#5B4DF0] to-[#7C6AF6] text-white ring-4 ring-[#E0DCFF]'
-                          : 'bg-[#EEF1FA] text-[#64748B] border border-[#CBD5E1]'
-                      }`}
-                    >
-                      {isDone ? (
-                        <Check className="w-4 h-4" />
-                      ) : isCurrent ? (
-                        idx + 1
-                      ) : (
-                        <Lock className="w-3.5 h-3.5" />
-                      )}
-                    </span>
-                    <span className="text-xs font-semibold text-[#1E1B4B] line-clamp-2 leading-snug">
-                      {topic.title}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                )}
+              </React.Fragment>
+            ))}
           </div>
 
-          <p className="text-[11px] text-[#64748B]">
-            {pathMeta.title} · Educational guidance tailored for {ACADEMIC_LEVEL_LABELS[profile.academicLevel]}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+            <span>
+              Syncs live with your goals & {profile.dailyStudyMinutes} min/day timetable
+            </span>
+            {fullCsePlan && (
+              <button
+                type="button"
+                onClick={() => onNavigate('goals')}
+                className="inline-flex items-center gap-1 font-semibold text-[#5B4DF0] hover:underline whitespace-nowrap"
+              >
+                <Trophy className="w-3 h-3" />
+                <span>{state.shortTermGoals.length} goals · Update</span>
+              </button>
+            )}
+          </div>
         </section>
       </div>
 
@@ -388,7 +576,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       <div className="min-w-0">
                         <h3 className="text-sm font-bold text-[#1E1B4B] truncate">{opp.title}</h3>
                         <p className="text-xs text-[#64748B] truncate">
-                          {opp.organization} · Demo Sample
+                          {opp.organization} · {opp.deadlineISO} ({opp.deadlineTimezone}) · Demo
                         </p>
                         <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F1F5FF] text-[#4338CA] border border-[#E0E7FF]">
@@ -471,7 +659,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   First Milestone Awaits
                 </h3>
                 <p className="text-xs text-[#475569] mt-0.5 leading-snug">
-                  Complete your first learning activity or quiz to unlock a real achievement badge.
+                  Complete your first study task quiz or learning lesson to unlock an achievement badge.
                 </p>
               </div>
             )}

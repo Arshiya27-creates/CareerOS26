@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ACADEMIC_LEVEL_LABELS, CAREER_PATHS } from '../data/careerContent';
 import type { AppState, QuizQuestion, QuizResult, RoadmapTopic } from '../types';
+import { safeFetchJson } from '../utils/safeFetch';
 
 interface LearnViewProps {
   state: AppState;
@@ -110,21 +111,26 @@ export const LearnView: React.FC<LearnViewProps> = ({
     setAnswers({});
 
     try {
-      const res = await fetch('/api/ai/quiz', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topicTitle: topic.title,
-          topicDescription: topic.description,
-          academicLevel: ACADEMIC_LEVEL_LABELS[profile.academicLevel],
-          careerPath: CAREER_PATHS[profile.selectedPathId].title,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !Array.isArray(data.questions)) {
-        throw new Error(data.error || 'Unable to generate AI quiz.');
+      const res = await safeFetchJson<{ questions?: QuizQuestion[]; error?: string }>(
+        '/api/ai/quiz',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topicTitle: topic.title,
+            topicDescription: topic.description,
+            academicLevel: ACADEMIC_LEVEL_LABELS[profile.academicLevel],
+            branch: profile.branch || 'CSE',
+            experienceLevel: profile.experienceLevel,
+            careerPath: CAREER_PATHS[profile.selectedPathId].title,
+          }),
+        },
+        10000
+      );
+      if (!res.ok || !Array.isArray(res.data?.questions)) {
+        throw new Error(res.errorMessage || 'Unable to generate AI quiz.');
       }
-      setActiveQuestions(data.questions);
+      setActiveQuestions(res.data.questions);
       setQuizSource('gemini');
       setQuizOpen(true);
     } catch (err) {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Compass, X } from 'lucide-react';
 import {
   ACADEMIC_LEVEL_LABELS,
@@ -31,6 +31,13 @@ export const DiscoveryModal: React.FC<DiscoveryModalProps> = ({
 }) => {
   const [answers, setAnswers] = useState<DiscoveryAnswers>(initialAnswers);
   const [chosenPath, setChosenPath] = useState<CareerPathId>(currentPathId);
+
+  useEffect(() => {
+    if (isOpen) {
+      setAnswers(initialAnswers);
+      setChosenPath(currentPathId);
+    }
+  }, [isOpen, currentPathId, initialAnswers]);
 
   const isMpc = level === '12th_mpc';
   const recommendations = useMemo(

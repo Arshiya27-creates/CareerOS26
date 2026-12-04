@@ -16,16 +16,18 @@ export const ACADEMIC_LEVEL_LABELS: Record<AcademicLevel, string> = {
   btech_1: 'B.Tech 1st Year',
   btech_2: 'B.Tech 2nd Year',
   btech_3: 'B.Tech 3rd Year',
+  btech_4: 'B.Tech 4th Year',
 };
 
 export const BTECH_BRANCHES: BTechBranch[] = [
   'CSE',
-  'AI & Data Science',
-  'IT',
+  'CSM',
   'ECE',
   'EEE',
   'Mechanical',
   'Civil',
+  'AI & Data Science',
+  'IT',
 ];
 
 export const MPC_INTEREST_OPTIONS = [
@@ -49,6 +51,173 @@ export const BTECH_INTEREST_OPTIONS = [
   'Competitive Coding & DSA',
 ];
 
+export const BRANCH_INTEREST_OPTIONS: Record<BTechBranch, string[]> = {
+  CSE: BTECH_INTEREST_OPTIONS,
+  IT: BTECH_INTEREST_OPTIONS,
+  CSM: [
+    'AI & Machine Learning',
+    'Data Science & Analytics',
+    'Generative AI & LLMs',
+    'Full Stack Web',
+    'Backend & APIs',
+    'Cloud & MLOps',
+    'Competitive Coding & DSA',
+    'IoT & Smart Systems',
+  ],
+  'AI & Data Science': [
+    'AI & Machine Learning',
+    'Data Science & Analytics',
+    'Generative AI & LLMs',
+    'Python & Statistical Modeling',
+    'Backend & Data Pipelines',
+    'Cloud & MLOps',
+    'IoT & Smart Systems',
+  ],
+  Mechanical: [
+    'CAD & 3D Product Design',
+    'Robotics & Mechatronics',
+    'Electric Vehicles & Powertrains',
+    'Thermal & Automotive Systems',
+    'CNC & Smart Manufacturing',
+    'IoT & Embedded Sensors',
+    'Engineering Mechanics & Materials',
+    'Coding & Simulation (C / Python)',
+  ],
+  Civil: [
+    'Structural Analysis & Design',
+    'AutoCAD & Revit BIM',
+    'Smart Cities & GIS Mapping',
+    'Sustainable Materials & Concrete',
+    'Transportation & Surveying',
+    'Hydrology & Environmental Engg',
+    'Construction Project Planning',
+  ],
+  ECE: [
+    'Embedded Systems & Microcontrollers',
+    'VLSI & Digital Chip Design',
+    'IoT & Sensor Networks',
+    'Robotics & Drones',
+    'Signal Processing & Comms',
+    'Cybersecurity & Networks',
+    'Edge AI & Machine Learning',
+  ],
+  EEE: [
+    'Power Systems & Smart Grids',
+    'Electric Vehicles & Battery Tech',
+    'Renewable Solar & Wind Energy',
+    'Industrial Automation & PLC',
+    'Power Electronics & Drives',
+    'Embedded Control & IoT',
+    'VLSI & Digital Electronics',
+  ],
+};
+
+export function getBranchInterestOptions(
+  level: AcademicLevel,
+  branch: BTechBranch | ''
+): string[] {
+  if (level === '12th_mpc') return MPC_INTEREST_OPTIONS;
+  if (branch && BRANCH_INTEREST_OPTIONS[branch]) {
+    return BRANCH_INTEREST_OPTIONS[branch];
+  }
+  return BTECH_INTEREST_OPTIONS;
+}
+
+export function getSelectableCareerPathsForBranch(
+  level: AcademicLevel,
+  branch: BTechBranch | ''
+): CareerPathId[] {
+  if (level === '12th_mpc') {
+    return ['tech_explorer', 'ai_ml', 'app_dev', 'iot_robotics'];
+  }
+  switch (branch) {
+    case 'Mechanical':
+      return [
+        'undecided',
+        'mech_cad_design',
+        'mech_robotics_ev',
+        'mech_thermal_mfg',
+        'iot_robotics',
+        'eee_automation',
+        'ece_embedded_iot',
+      ];
+    case 'Civil':
+      return ['undecided', 'civil_structural', 'civil_bim_smartcity', 'mech_cad_design'];
+    case 'ECE':
+      return [
+        'undecided',
+        'ece_embedded_iot',
+        'ece_vlsi',
+        'iot_robotics',
+        'mech_robotics_ev',
+        'eee_automation',
+        'ai_ml',
+        'cybersecurity',
+      ];
+    case 'EEE':
+      return [
+        'undecided',
+        'eee_power_ev',
+        'eee_automation',
+        'ece_embedded_iot',
+        'ece_vlsi',
+        'iot_robotics',
+        'mech_robotics_ev',
+      ];
+    case 'CSM':
+      return [
+        'undecided',
+        'ai_ml',
+        'data_science',
+        'full_stack',
+        'backend',
+        'frontend',
+        'cloud_devops',
+        'cybersecurity',
+        'app_dev',
+        'iot_robotics',
+      ];
+    case 'AI & Data Science':
+      return [
+        'undecided',
+        'ai_ml',
+        'data_science',
+        'backend',
+        'full_stack',
+        'cloud_devops',
+        'iot_robotics',
+      ];
+    case 'IT':
+      return [
+        'undecided',
+        'full_stack',
+        'frontend',
+        'backend',
+        'app_dev',
+        'cloud_devops',
+        'cybersecurity',
+        'qa_testing',
+        'data_science',
+        'ai_ml',
+      ];
+    case 'CSE':
+    default:
+      return [
+        'undecided',
+        'frontend',
+        'backend',
+        'full_stack',
+        'app_dev',
+        'data_science',
+        'ai_ml',
+        'cybersecurity',
+        'cloud_devops',
+        'qa_testing',
+        'iot_robotics',
+      ];
+  }
+}
+
 export const PRIOR_SKILL_OPTIONS = [
   'HTML & CSS basics',
   'Python fundamentals',
@@ -61,19 +230,64 @@ export const PRIOR_SKILL_OPTIONS = [
 ];
 
 export const CAREER_PATHS: Record<CareerPathId, CareerPathMeta> = {
+  undecided: {
+    id: 'undecided',
+    title: 'Exploring Engineering Career Paths (Undecided)',
+    shortTitle: 'Still Exploring',
+    tagline:
+      'Build rock-solid 1st-year core foundations for your branch while sampling specialized career roles at your own pace.',
+    bestForLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'AI & Data Science', 'ECE', 'EEE', 'Mechanical', 'Civil'],
+    difficultyLabel: 'Flexible Exploration',
+    weeklyHoursHint: '1–2 hrs/study day',
+    exampleProjects: [
+      '1st-Year Core Foundation Mini-Project',
+      'Department Career Exploration Portfolio',
+    ],
+  },
   tech_explorer: {
     id: 'tech_explorer',
     title: 'Tech & Engineering Explorer',
     shortTitle: 'Tech Explorer',
     tagline:
-      'A calm, beginner-friendly tour across CS, AI, Apps, and IoT designed around your 12th MPC schedule.',
-    bestForLevels: ['12th_mpc'],
-    relevantBranches: ['CSE', 'AI & Data Science', 'IT', 'ECE'],
+      'A calm, beginner-friendly tour across CS, AI, Apps, and IoT designed around your 12th MPC or early college schedule.',
+    bestForLevels: ['12th_mpc', 'btech_1'],
+    relevantBranches: ['CSE', 'CSM', 'AI & Data Science', 'IT', 'ECE'],
     difficultyLabel: 'Beginner Exploration',
     weeklyHoursHint: '2 study days/week · ~30–40 min per session',
     exampleProjects: [
       'Interactive Study Formula Calculator (no complex setup)',
       'Everyday Problem-to-App Storyboard',
+    ],
+  },
+  frontend: {
+    id: 'frontend',
+    title: 'Software Development — Frontend Engineer',
+    shortTitle: 'Frontend Dev',
+    tagline:
+      'Design and engineer clean, accessible, responsive web interfaces using HTML, CSS, JavaScript, and React.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'AI & Data Science'],
+    difficultyLabel: 'UI & Web Product Track',
+    weeklyHoursHint: '4–6 hrs/week',
+    exampleProjects: [
+      'Accessible Personal CSE Portfolio Site',
+      'Interactive Study Timetable UI',
+    ],
+  },
+  backend: {
+    id: 'backend',
+    title: 'Software Development — Backend Engineer',
+    shortTitle: 'Backend Dev',
+    tagline:
+      'Build reliable APIs, business logic, and SQL databases that power software applications behind the scenes.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'AI & Data Science'],
+    difficultyLabel: 'Systems & API Track',
+    weeklyHoursHint: '4–6 hrs/week',
+    exampleProjects: [
+      'Student Library Issue & Return REST API',
+      'Expense Tracker CLI + SQL Storage',
     ],
   },
   full_stack: {
@@ -82,8 +296,8 @@ export const CAREER_PATHS: Record<CareerPathId, CareerPathMeta> = {
     shortTitle: 'Full Stack Dev',
     tagline:
       'Build complete web products from clean user interfaces to backend APIs and persistent databases.',
-    bestForLevels: ['btech_1', 'btech_2', 'btech_3'],
-    relevantBranches: ['CSE', 'IT', 'AI & Data Science', 'ECE'],
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'AI & Data Science', 'ECE'],
     difficultyLabel: 'Structured Builder Track',
     weeklyHoursHint: '4–6 hrs/week',
     exampleProjects: [
@@ -97,8 +311,8 @@ export const CAREER_PATHS: Record<CareerPathId, CareerPathMeta> = {
     shortTitle: 'AI / ML',
     tagline:
       'Connect linear algebra, Python, and model evaluation to build thoughtful, responsible intelligent systems.',
-    bestForLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3'],
-    relevantBranches: ['AI & Data Science', 'CSE', 'IT', 'ECE', 'EEE'],
+    bestForLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSM', 'AI & Data Science', 'CSE', 'IT', 'ECE', 'EEE'],
     difficultyLabel: 'Concept + Applied Track',
     weeklyHoursHint: '4–7 hrs/week',
     exampleProjects: [
@@ -112,8 +326,8 @@ export const CAREER_PATHS: Record<CareerPathId, CareerPathMeta> = {
     shortTitle: 'Data Science',
     tagline:
       'Turn messy real-world tables into clear visual stories, statistical insights, and decision models.',
-    bestForLevels: ['btech_1', 'btech_2', 'btech_3'],
-    relevantBranches: ['AI & Data Science', 'CSE', 'IT', 'Mechanical', 'Civil'],
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSM', 'AI & Data Science', 'CSE', 'IT', 'Mechanical', 'Civil'],
     difficultyLabel: 'Analytical Track',
     weeklyHoursHint: '4–6 hrs/week',
     exampleProjects: [
@@ -127,8 +341,8 @@ export const CAREER_PATHS: Record<CareerPathId, CareerPathMeta> = {
     shortTitle: 'Cybersecurity',
     tagline:
       'Understand how networks, operating systems, and web apps work—and how defenders protect them.',
-    bestForLevels: ['btech_1', 'btech_2', 'btech_3'],
-    relevantBranches: ['CSE', 'IT', 'ECE'],
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'ECE'],
     difficultyLabel: 'Systems & Security Track',
     weeklyHoursHint: '4–6 hrs/week',
     exampleProjects: [
@@ -142,13 +356,28 @@ export const CAREER_PATHS: Record<CareerPathId, CareerPathMeta> = {
     shortTitle: 'Cloud & DevOps',
     tagline:
       'Learn Linux, containers, CI/CD pipelines, and reliable cloud deployments that power modern software.',
-    bestForLevels: ['btech_1', 'btech_2', 'btech_3'],
-    relevantBranches: ['CSE', 'IT', 'ECE', 'EEE'],
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'ECE', 'EEE'],
     difficultyLabel: 'Infrastructure Track',
     weeklyHoursHint: '4–6 hrs/week',
     exampleProjects: [
       'Dockerized Multi-Service Web App',
       'Automated Test & Deploy GitHub Workflow',
+    ],
+  },
+  qa_testing: {
+    id: 'qa_testing',
+    title: 'QA & Software Test Automation',
+    shortTitle: 'QA & Testing',
+    tagline:
+      'Protect software reliability by designing systematic edge-case tests and automated browser/API checks.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'ECE'],
+    difficultyLabel: 'Quality Engineering Track',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: [
+      'Java Boundary-Value Unit Test Suite',
+      'Automated Web Form Verification Script',
     ],
   },
   app_dev: {
@@ -157,8 +386,8 @@ export const CAREER_PATHS: Record<CareerPathId, CareerPathMeta> = {
     shortTitle: 'App Development',
     tagline:
       'Craft responsive, tactile mobile applications with clean state management and offline-first UX.',
-    bestForLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3'],
-    relevantBranches: ['CSE', 'IT', 'ECE'],
+    bestForLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'ECE'],
     difficultyLabel: 'Product & UI Track',
     weeklyHoursHint: '3–5 hrs/week',
     exampleProjects: [
@@ -172,14 +401,113 @@ export const CAREER_PATHS: Record<CareerPathId, CareerPathMeta> = {
     shortTitle: 'IoT & Robotics',
     tagline:
       'Bridge physics, circuits, microcontrollers, and software to make sensors and hardware respond intelligently.',
-    bestForLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3'],
-    relevantBranches: ['ECE', 'EEE', 'Mechanical', 'CSE', 'AI & Data Science'],
+    bestForLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['ECE', 'EEE', 'Mechanical', 'CSE', 'CSM', 'AI & Data Science'],
     difficultyLabel: 'Hardware + Code Track',
     weeklyHoursHint: '3–5 hrs/week',
     exampleProjects: [
       'Smart Desk Light & Temperature Monitor',
       'Line-Following Sensor Logic Simulator',
     ],
+  },
+  mech_cad_design: {
+    id: 'mech_cad_design',
+    title: 'Mechanical CAD & Product Design',
+    shortTitle: 'CAD & Product Design',
+    tagline: 'Model 3D mechanical assemblies, tolerances, and manufacturable prototypes with Fusion 360 or SolidWorks.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Mechanical', 'Civil'],
+    difficultyLabel: 'Core Mechanical Design',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: ['3D-Printable Cooling Stand Assembly', 'Spur Gear Reducer CAD Model'],
+  },
+  mech_robotics_ev: {
+    id: 'mech_robotics_ev',
+    title: 'Robotics, Mechatronics & EV Systems',
+    shortTitle: 'Robotics & EV Systems',
+    tagline: 'Combine linkages, motors, sensors, and embedded logic for robotics clubs, drones, and electric vehicles.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Mechanical', 'ECE', 'EEE'],
+    difficultyLabel: 'Mechatronics + Hardware',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: ['2-Wheel Obstacle Rover Chassis', '3-DOF Servo Robotic Arm'],
+  },
+  mech_thermal_mfg: {
+    id: 'mech_thermal_mfg',
+    title: 'Automotive, Thermal & Smart Manufacturing',
+    shortTitle: 'Thermal & Manufacturing',
+    tagline: 'Optimize thermal cooling, CNC machining workflows, and Industry 4.0 production quality.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Mechanical'],
+    difficultyLabel: 'Core Mechanical Systems',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: ['Heat Sink Cooling Study', 'Workshop Quality Pareto Report'],
+  },
+  civil_structural: {
+    id: 'civil_structural',
+    title: 'Structural & Infrastructure Design',
+    shortTitle: 'Structural Design',
+    tagline: 'Analyze structural loads, draft 2D plans in AutoCAD, and build safe bridges and buildings.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Civil', 'Mechanical'],
+    difficultyLabel: 'Core Civil Engineering',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: ['AutoCAD Study Center Floor Plan', 'Truss Force Calculator'],
+  },
+  civil_bim_smartcity: {
+    id: 'civil_bim_smartcity',
+    title: 'BIM, Construction Planning & Smart Cities',
+    shortTitle: 'BIM & Smart Cities',
+    tagline: 'Coordinate 3D Revit BIM models, QGIS urban maps, and sustainable infrastructure schedules.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Civil'],
+    difficultyLabel: 'Digital Civil & BIM',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: ['Campus Drainage QGIS Map', '3D Eco-Classroom Revit Model'],
+  },
+  ece_embedded_iot: {
+    id: 'ece_embedded_iot',
+    title: 'Embedded Systems & IoT Firmware',
+    shortTitle: 'Embedded & IoT',
+    tagline: 'Write low-level C firmware on microcontrollers to control sensors, motors, and connected hardware.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['ECE', 'EEE', 'Mechanical', 'CSE'],
+    difficultyLabel: 'Firmware + Circuits',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: ['ESP32 Water-Level Controller', 'PWM Fan Firmware in C'],
+  },
+  ece_vlsi: {
+    id: 'ece_vlsi',
+    title: 'VLSI & Digital Chip Design',
+    shortTitle: 'VLSI & Chip Design',
+    tagline: 'Design and verify digital RTL hardware blocks with Boolean logic, Verilog, and testbenches.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['ECE', 'EEE'],
+    difficultyLabel: 'Semiconductor & RTL',
+    weeklyHoursHint: '4–6 hrs/week',
+    exampleProjects: ['4-Bit ALU in Verilog', 'Traffic Controller FSM RTL'],
+  },
+  eee_power_ev: {
+    id: 'eee_power_ev',
+    title: 'Power Systems, EV & Renewable Energy',
+    shortTitle: 'Power & EV Energy',
+    tagline: 'Model solar microgrids, EV charging converters, and resilient electrical energy distribution.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['EEE', 'ECE', 'Mechanical'],
+    difficultyLabel: 'Core Power & Clean Energy',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: ['Rooftop Solar Sizing Tool', 'LTspice Buck Converter Sim'],
+  },
+  eee_automation: {
+    id: 'eee_automation',
+    title: 'Industrial Automation & Control Systems',
+    shortTitle: 'Automation & Controls',
+    tagline: 'Design PLC ladder logic, motor drives, and PID feedback loops for smart industrial equipment.',
+    bestForLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['EEE', 'ECE', 'Mechanical'],
+    difficultyLabel: 'Controls & PLC Track',
+    weeklyHoursHint: '3–5 hrs/week',
+    exampleProjects: ['OpenPLC Conveyor Logic', 'PID Temperature Sim Notebook'],
   },
 };
 
@@ -298,24 +626,50 @@ export function computeDiscoveryRecommendations(
   answers: DiscoveryAnswers
 ): PathRecommendation[] {
   const scores: Record<CareerPathId, number> = {
+    undecided: 0,
     tech_explorer: level === '12th_mpc' ? 4 : 0,
+    frontend: 0,
+    backend: 0,
     full_stack: 0,
     ai_ml: 0,
     data_science: 0,
     cybersecurity: 0,
     cloud_devops: 0,
+    qa_testing: 0,
     app_dev: 0,
     iot_robotics: 0,
+    mech_cad_design: 0,
+    mech_robotics_ev: 0,
+    mech_thermal_mfg: 0,
+    civil_structural: 0,
+    civil_bim_smartcity: 0,
+    ece_embedded_iot: 0,
+    ece_vlsi: 0,
+    eee_power_ev: 0,
+    eee_automation: 0,
   };
   const reasonsMap: Record<CareerPathId, string[]> = {
+    undecided: [],
     tech_explorer: level === '12th_mpc' ? ['Designed specifically for a light 12th MPC exploration cadence'] : [],
+    frontend: [],
+    backend: [],
     full_stack: [],
     ai_ml: [],
     data_science: [],
     cybersecurity: [],
     cloud_devops: [],
+    qa_testing: [],
     app_dev: [],
     iot_robotics: [],
+    mech_cad_design: [],
+    mech_robotics_ev: [],
+    mech_thermal_mfg: [],
+    civil_structural: [],
+    civil_bim_smartcity: [],
+    ece_embedded_iot: [],
+    ece_vlsi: [],
+    eee_power_ev: [],
+    eee_automation: [],
   };
 
   for (const q of DISCOVERY_QUESTIONS) {
@@ -363,6 +717,38 @@ export function computeDiscoveryRecommendations(
       scores.cloud_devops += 2;
       reasonsMap.cloud_devops.push(`Aligns with your interest in ${interest}`);
     }
+    if (lower.includes('cad') || lower.includes('design') || lower.includes('product')) {
+      scores.mech_cad_design += 2;
+      reasonsMap.mech_cad_design.push(`Aligns with your interest in ${interest}`);
+    }
+    if (lower.includes('ev') || lower.includes('thermal') || lower.includes('manufacturing') || lower.includes('cnc')) {
+      scores.mech_thermal_mfg += 2;
+      scores.mech_robotics_ev += 1;
+      scores.eee_power_ev += 2;
+      reasonsMap.mech_thermal_mfg.push(`Aligns with your interest in ${interest}`);
+    }
+    if (lower.includes('struct') || lower.includes('autocad') || lower.includes('bim') || lower.includes('city') || lower.includes('gis') || lower.includes('concrete')) {
+      scores.civil_structural += 2;
+      scores.civil_bim_smartcity += 2;
+      reasonsMap.civil_structural.push(`Aligns with your interest in ${interest}`);
+      reasonsMap.civil_bim_smartcity.push(`Aligns with your interest in ${interest}`);
+    }
+    if (lower.includes('vlsi') || lower.includes('chip')) {
+      scores.ece_vlsi += 3;
+      reasonsMap.ece_vlsi.push(`Aligns with your interest in ${interest}`);
+    }
+    if (lower.includes('embedded') || lower.includes('microcontroller')) {
+      scores.ece_embedded_iot += 2;
+      reasonsMap.ece_embedded_iot.push(`Aligns with your interest in ${interest}`);
+    }
+    if (lower.includes('power') || lower.includes('grid') || lower.includes('solar') || lower.includes('renewable')) {
+      scores.eee_power_ev += 2;
+      reasonsMap.eee_power_ev.push(`Aligns with your interest in ${interest}`);
+    }
+    if (lower.includes('automation') || lower.includes('plc')) {
+      scores.eee_automation += 2;
+      reasonsMap.eee_automation.push(`Aligns with your interest in ${interest}`);
+    }
   }
 
   if (branch) {
@@ -374,10 +760,9 @@ export function computeDiscoveryRecommendations(
     });
   }
 
-  const candidateIds: CareerPathId[] =
-    level === '12th_mpc'
-      ? ['tech_explorer', 'ai_ml', 'app_dev', 'iot_robotics']
-      : ['full_stack', 'ai_ml', 'data_science', 'cybersecurity', 'cloud_devops', 'app_dev', 'iot_robotics'];
+  const candidateIds: CareerPathId[] = getSelectableCareerPathsForBranch(level, branch).filter(
+    (id) => id !== 'undecided'
+  );
 
   return candidateIds
     .map((pathId) => ({
@@ -667,11 +1052,13 @@ export function buildRoadmapForProfile(
     ];
   }
 
-  // B.Tech tailored roadmaps (1st, 2nd, 3rd Year)
-  const isAdvancedYear = level === 'btech_2' || level === 'btech_3';
+  // B.Tech tailored roadmaps (1st, 2nd, 3rd, 4th Year)
+  const isAdvancedYear = level === 'btech_2' || level === 'btech_3' || level === 'btech_4';
   const pathMeta = CAREER_PATHS[pathId] || CAREER_PATHS.full_stack;
 
-  const trackSpecificTopics: Record<CareerPathId, RoadmapStage[]> = {
+  const trackSpecificTopics: Partial<Record<CareerPathId, RoadmapStage[]>> & {
+    full_stack: RoadmapStage[];
+  } = {
     tech_explorer: buildRoadmapForProfile('12th_mpc', 'tech_explorer', priorSkills),
     full_stack: [
       {
@@ -1965,7 +2352,25 @@ export function buildRoadmapForProfile(
     ],
   };
 
-  const stages = trackSpecificTopics[pathId] || trackSpecificTopics.full_stack;
+  const mappedPathId: CareerPathId =
+    pathId === 'frontend' ||
+    pathId === 'backend' ||
+    pathId === 'qa_testing' ||
+    pathId === 'undecided'
+      ? 'full_stack'
+      : pathId === 'mech_cad_design' ||
+        pathId === 'mech_robotics_ev' ||
+        pathId === 'mech_thermal_mfg' ||
+        pathId === 'civil_structural' ||
+        pathId === 'civil_bim_smartcity' ||
+        pathId === 'ece_embedded_iot' ||
+        pathId === 'ece_vlsi' ||
+        pathId === 'eee_power_ev' ||
+        pathId === 'eee_automation'
+      ? 'iot_robotics'
+      : pathId;
+
+  const stages = trackSpecificTopics[mappedPathId] || trackSpecificTopics.full_stack;
   if (isAdvancedYear && stages[0]?.topics[0]) {
     // Keep structure deterministic while reflecting prior skill readiness
     stages[0].topics[0].status = 'ready';
@@ -1975,20 +2380,25 @@ export function buildRoadmapForProfile(
 
 export const SAMPLE_OPPORTUNITIES: OpportunityItem[] = [
   {
-    id: 'opp-mpc-ignite',
-    title: 'Young Innovators STEM & Coding Exploration Weekend',
-    organization: 'National Student Tech Initiative (Demo)',
+    id: 'opp-cse-c-workshop',
+    title: 'First-Year Git, GitHub & Open Source Starter Bootcamp',
+    organization: 'National Campus Developers Network (Demo)',
     category: 'workshop',
-    eligibilityLevels: ['12th_mpc', 'btech_1'],
-    eligibilityLabel: '12th MPC & B.Tech 1st Year',
-    location: 'Online / Self-Paced Live Session',
+    eligibilityLevels: ['btech_1', 'btech_2', '12th_mpc'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'AI & Data Science'],
+    eligibilityLabel: 'B.Tech 1st–2nd Year (CSE & allied branches)',
+    location: 'Online Live Workshop',
     isRemote: true,
-    skills: ['Problem Solving', 'Logic', 'Tech Exploration'],
-    deadlineISO: '2026-12-20',
-    dateRangeLabel: 'Apply by Dec 20, 2026 · Weekend Workshop',
+    skills: ['Git', 'GitHub', 'Markdown README', 'C / Java'],
+    deadlineISO: '2026-12-22',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Register by Dec 22, 2026 · 3-Hour Hands-On Session',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/git-starter-bootcamp',
+    lastVerifiedISO: '2026-11-28',
     summary:
-      'A gentle, zero-prerequisite weekend showcase introducing 12th MPC and first-year students to how software, AI, and hardware teams collaborate.',
-    sampleLinkUrl: 'https://example.org/careeros-sample/young-innovators-weekend',
+      'Sample workshop tailored for 1st-year CSE students covering repositories, branches, pull requests, and publishing C or Java assignments cleanly.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/git-starter-bootcamp',
     isDemoData: true,
   },
   {
@@ -1997,15 +2407,42 @@ export const SAMPLE_OPPORTUNITIES: OpportunityItem[] = [
     organization: 'Inter-University Innovation Cell (Demo)',
     category: 'hackathon',
     eligibilityLevels: ['12th_mpc', 'btech_1', 'btech_2'],
-    eligibilityLabel: '12th MPC (Observer/Starter) & B.Tech 1st–2nd Year',
+    relevantBranches: ['CSE', 'CSM', 'IT', 'ECE', 'EEE', 'Mechanical', 'Civil'],
+    eligibilityLabel: 'B.Tech 1st–2nd Year & 12th MPC Starter Track',
     location: 'Hybrid · Hyderabad & Remote',
     isRemote: true,
-    skills: ['UI Prototyping', 'Python', 'Teamwork'],
+    skills: ['Problem Solving', 'GitHub', 'UI / CLI Prototype', 'Teamwork'],
     deadlineISO: '2027-01-10',
+    deadlineTimezone: 'IST (UTC+5:30)',
     dateRangeLabel: 'Register by Jan 10, 2027 · 24-Hr Beginner Track',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/campus-spark-hackathon',
+    lastVerifiedISO: '2026-11-28',
     summary:
-      'Beginner-friendly student hackathon with a dedicated zero-experience idea track and mentor office hours.',
+      'Beginner-friendly student hackathon with a dedicated first-year C/Java/Web idea track and mentor office hours—counts great toward your 2–3 event goal.',
     sampleLinkUrl: 'https://example.org/careeros-sample/campus-spark-hackathon',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-freshers-codeathon',
+    title: 'C & Java Foundations Freshman Codeathon',
+    organization: 'Collegiate Programming Forum (Demo)',
+    category: 'competition',
+    eligibilityLevels: ['btech_1'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'ECE'],
+    eligibilityLabel: 'B.Tech 1st Year Only (Beginner Division)',
+    location: 'Online Contest',
+    isRemote: true,
+    skills: ['C Programming', 'Java Loops & Arrays', 'Aptitude Logic'],
+    deadlineISO: '2027-01-18',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Register by Jan 18, 2027 · 2-Hour Online Round',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/freshman-codeathon',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Designed specifically for first-semester and second-semester undergraduates practicing loops, arrays, strings, and logical reasoning.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/freshman-codeathon',
     isDemoData: true,
   },
   {
@@ -2013,16 +2450,43 @@ export const SAMPLE_OPPORTUNITIES: OpportunityItem[] = [
     title: 'Future Builders Engineering Merit Scholarship',
     organization: 'OpenSTEM Foundation (Demo)',
     category: 'scholarship',
-    eligibilityLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3'],
-    eligibilityLabel: '12th MPC & B.Tech 1st–3rd Year',
+    eligibilityLevels: ['12th_mpc', 'btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'ECE', 'EEE', 'Mechanical', 'Civil'],
+    eligibilityLabel: '12th MPC & B.Tech 1st–4th Year (All Branches)',
     location: 'India · Online Application',
     isRemote: true,
-    skills: ['Academic Record', 'Personal Essay', 'STEM Interest'],
+    skills: ['Academic Record', 'Personal Statement', 'STEM Interest'],
     deadlineISO: '2027-01-25',
+    deadlineTimezone: 'IST (UTC+5:30)',
     dateRangeLabel: 'Deadline Jan 25, 2027',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/future-builders-scholarship',
+    lastVerifiedISO: '2026-11-28',
     summary:
-      'Sample scholarship listing demonstrating deadline tracking and eligibility matching for MPC and engineering undergraduates.',
+      'Sample scholarship listing demonstrating deadline tracking, timezone display, and eligibility filtering across engineering branches.',
     sampleLinkUrl: 'https://example.org/careeros-sample/future-builders-scholarship',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-mpc-ignite',
+    title: 'Young Innovators STEM & Coding Exploration Weekend',
+    organization: 'National Student Tech Initiative (Demo)',
+    category: 'workshop',
+    eligibilityLevels: ['12th_mpc', 'btech_1'],
+    relevantBranches: ['CSE', 'CSM', 'ECE', 'EEE'],
+    eligibilityLabel: '12th MPC & B.Tech 1st Year',
+    location: 'Online Live Session',
+    isRemote: true,
+    skills: ['Problem Solving', 'Responsible AI', 'Tech Exploration'],
+    deadlineISO: '2026-12-20',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Apply by Dec 20, 2026 · Weekend Workshop',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/young-innovators-weekend',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'A gentle, zero-prerequisite weekend showcase introducing 12th MPC and first-year students to how software, AI, and hardware teams collaborate.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/young-innovators-weekend',
     isDemoData: true,
   },
   {
@@ -2030,13 +2494,18 @@ export const SAMPLE_OPPORTUNITIES: OpportunityItem[] = [
     title: 'Summer Software Engineering Product Intern',
     organization: 'CloudWeave Labs (Demo)',
     category: 'internship',
-    eligibilityLevels: ['btech_2', 'btech_3'],
-    eligibilityLabel: 'B.Tech 2nd & 3rd Year',
+    eligibilityLevels: ['btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'IT'],
+    eligibilityLabel: 'B.Tech 2nd–4th Year',
     location: 'Bengaluru · Hybrid',
     isRemote: false,
     skills: ['TypeScript', 'React', 'REST APIs', 'Git'],
     deadlineISO: '2026-12-18',
+    deadlineTimezone: 'IST (UTC+5:30)',
     dateRangeLabel: 'Apply by Dec 18, 2026 · May–Jul 2027 Cohort',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/cloudweave-swe-intern',
+    lastVerifiedISO: '2026-11-28',
     summary:
       '8-week summer product engineering internship focused on building accessible dashboards and backend API integrations.',
     sampleLinkUrl: 'https://example.org/careeros-sample/cloudweave-swe-intern',
@@ -2047,13 +2516,18 @@ export const SAMPLE_OPPORTUNITIES: OpportunityItem[] = [
     title: 'Applied AI & Data Research Student Fellowship',
     organization: 'Navis Data Collective (Demo)',
     category: 'internship',
-    eligibilityLevels: ['btech_2', 'btech_3'],
-    eligibilityLabel: 'B.Tech 2nd & 3rd Year',
+    eligibilityLevels: ['btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['CSE', 'CSM', 'AI & Data Science', 'ECE'],
+    eligibilityLabel: 'B.Tech 2nd–4th Year',
     location: 'Remote',
     isRemote: true,
     skills: ['Python', 'NumPy', 'SQL', 'Model Evaluation'],
     deadlineISO: '2027-01-05',
+    deadlineTimezone: 'UTC',
     dateRangeLabel: 'Apply by Jan 5, 2027 · 10 Weeks Remote',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/navis-ai-fellowship',
+    lastVerifiedISO: '2026-11-28',
     summary:
       'Guided applied ML fellowship analyzing real public datasets and building structured evaluation benchmarks.',
     sampleLinkUrl: 'https://example.org/careeros-sample/navis-ai-fellowship',
@@ -2064,13 +2538,18 @@ export const SAMPLE_OPPORTUNITIES: OpportunityItem[] = [
     title: 'Smart Campus IoT & Sustainability Design Challenge',
     organization: 'Embedded Makers Guild (Demo)',
     category: 'competition',
-    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3'],
-    eligibilityLabel: 'B.Tech 1st–3rd Year (ECE, EEE, CSE, Mech)',
+    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['ECE', 'EEE', 'Mechanical', 'Civil', 'CSE'],
+    eligibilityLabel: 'B.Tech 1st–4th Year (ECE, EEE, Mech, Civil, CSE)',
     location: 'Chennai & Remote',
     isRemote: true,
     skills: ['Sensors', 'ESP32 / Arduino', 'Control Logic'],
     deadlineISO: '2027-02-02',
+    deadlineTimezone: 'IST (UTC+5:30)',
     dateRangeLabel: 'Submissions close Feb 2, 2027',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/smart-campus-iot',
+    lastVerifiedISO: '2026-11-28',
     summary:
       'Design a low-power energy or water-monitoring prototype with sensor simulation or physical hardware.',
     sampleLinkUrl: 'https://example.org/careeros-sample/smart-campus-iot',
@@ -2082,15 +2561,196 @@ export const SAMPLE_OPPORTUNITIES: OpportunityItem[] = [
     organization: 'CivicCyber Academy (Demo)',
     category: 'program',
     eligibilityLevels: ['btech_1', 'btech_2', 'btech_3'],
+    relevantBranches: ['CSE', 'CSM', 'IT', 'ECE'],
     eligibilityLabel: 'B.Tech 1st–3rd Year',
     location: 'Remote',
     isRemote: true,
     skills: ['Networking', 'Linux', 'OWASP Basics'],
     deadlineISO: '2027-01-18',
+    deadlineTimezone: 'IST (UTC+5:30)',
     dateRangeLabel: 'Apply by Jan 18, 2027 · 6-Week Cohort',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/blue-team-cohort',
+    lastVerifiedISO: '2026-11-28',
     summary:
       'Guided defensive security cohort covering HTTP inspection, threat modeling, and safe sandbox hardening.',
     sampleLinkUrl: 'https://example.org/careeros-sample/blue-team-cohort',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-mech-cad-challenge',
+    title: 'National Student CAD & SolidWorks Product Design Challenge',
+    organization: 'Indian Society of Mechanical Makers (Demo)',
+    category: 'competition',
+    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Mechanical', 'Civil'],
+    eligibilityLabel: 'B.Tech 1st–4th Year (Mechanical & Civil)',
+    location: 'Pune & Online Submission',
+    isRemote: true,
+    skills: ['3D CAD Modeling', 'Fusion 360 / SolidWorks', 'Engineering Drawing'],
+    deadlineISO: '2027-01-28',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Submit CAD Assembly by Jan 28, 2027',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/mech-cad-design-challenge',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Beginner and advanced tracks for modeling everyday mechanical assemblies, tolerances, and 3D-printable prototypes.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/mech-cad-design-challenge',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-mech-baja-ev',
+    title: 'BAJA / Formula EV Drivetrain & Chassis Starter Workshop',
+    organization: 'Collegiate Mobility Forum (Demo)',
+    category: 'workshop',
+    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3'],
+    relevantBranches: ['Mechanical', 'EEE', 'ECE'],
+    eligibilityLabel: 'B.Tech 1st–3rd Year (Mechanical, EEE, ECE)',
+    location: 'Coimbatore & Live Stream',
+    isRemote: true,
+    skills: ['Vehicle Dynamics', 'CAD Chassis', 'EV Battery & Motor Sizing'],
+    deadlineISO: '2027-01-14',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Register by Jan 14, 2027 · Weekend Bootcamp',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/baja-ev-workshop',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Introduces first- and second-year mechanical & electrical students to chassis safety rules, gear ratios, and EV powertrain basics.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/baja-ev-workshop',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-mech-mfg-intern',
+    title: 'Core Mechanical Product Design & Manufacturing Summer Trainee',
+    organization: 'Apex Precision Components (Demo)',
+    category: 'internship',
+    eligibilityLevels: ['btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Mechanical'],
+    eligibilityLabel: 'B.Tech 2nd–4th Year (Mechanical)',
+    location: 'Chennai / Pune · On-Site',
+    isRemote: false,
+    skills: ['SolidWorks', 'GD&T', 'CNC Process Basics', 'Material Testing'],
+    deadlineISO: '2027-02-10',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Apply by Feb 10, 2027 · 8-Week Plant Trainee',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/apex-mech-trainee',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Hands-on core mechanical trainee program shadowing CAD drafting, fixture design, and manufacturing quality checks.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/apex-mech-trainee',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-civil-bim-workshop',
+    title: 'AutoCAD, BIM & Sustainable Infrastructure Bootcamp',
+    organization: 'Young Civil Builders Collective (Demo)',
+    category: 'workshop',
+    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Civil'],
+    eligibilityLabel: 'B.Tech 1st–4th Year (Civil Engineering)',
+    location: 'Online Live Workshop',
+    isRemote: true,
+    skills: ['AutoCAD 2D', 'Revit BIM', 'Quantity Estimation'],
+    deadlineISO: '2027-01-22',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Register by Jan 22, 2027 · 4-Hour Guided Lab',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/civil-bim-bootcamp',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Practical beginner lab walking Civil students through clean 2D drafting standards, BIM 3D clash detection, and green building estimation.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/civil-bim-bootcamp',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-civil-bridge-comp',
+    title: 'National Structural Truss & Bridge Modeling Competition',
+    organization: 'Campus Infrastructure League (Demo)',
+    category: 'competition',
+    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['Civil', 'Mechanical'],
+    eligibilityLabel: 'B.Tech 1st–4th Year (Civil & Mechanical)',
+    location: 'Bengaluru & Hybrid Simulation Track',
+    isRemote: true,
+    skills: ['Statics & Trusses', 'Load Analysis', 'Structural Sketching'],
+    deadlineISO: '2027-02-08',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Team Registration by Feb 8, 2027',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/bridge-truss-league',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Student competition testing load-to-weight truss optimization using accessible structural modeling and physical/balsa prototypes.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/bridge-truss-league',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-ece-vlsi-bootcamp',
+    title: 'Digital Logic, Verilog & Embedded Hardware Starter Lab',
+    organization: 'Silicon Campus Initiative (Demo)',
+    category: 'workshop',
+    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3'],
+    relevantBranches: ['ECE', 'EEE', 'CSM'],
+    eligibilityLabel: 'B.Tech 1st–3rd Year (ECE, EEE, CSM)',
+    location: 'Online Live Lab',
+    isRemote: true,
+    skills: ['Digital Logic', 'Verilog Basics', 'Embedded C'],
+    deadlineISO: '2027-01-19',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Apply by Jan 19, 2027 · Beginner Hardware Track',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/silicon-starter-lab',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Introduces electronics students to browser-based Verilog RTL simulation and microcontroller C interfacing.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/silicon-starter-lab',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-eee-ev-smartgrid',
+    title: 'Renewable Microgrid & EV Power Electronics Hackathon',
+    organization: 'CleanGrid Student Alliance (Demo)',
+    category: 'hackathon',
+    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3', 'btech_4'],
+    relevantBranches: ['EEE', 'ECE', 'Mechanical'],
+    eligibilityLabel: 'B.Tech 1st–4th Year (EEE, ECE, Mechanical)',
+    location: 'Hybrid · Hyderabad & Remote',
+    isRemote: true,
+    skills: ['Circuit Simulation', 'Solar / EV Sizing', 'Control Logic'],
+    deadlineISO: '2027-02-04',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Register by Feb 4, 2027 · 24-Hr Design Sprint',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/cleangrid-ev-hack',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Build a campus solar microgrid model, EV charger safety simulation, or automated load-balancing concept.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/cleangrid-ev-hack',
+    isDemoData: true,
+  },
+  {
+    id: 'opp-csm-ml-jam',
+    title: 'First-Year Python, Math Intuition & Applied AI Jam',
+    organization: 'AI Undergraduate Guild (Demo)',
+    category: 'hackathon',
+    eligibilityLevels: ['btech_1', 'btech_2', 'btech_3'],
+    relevantBranches: ['CSM', 'AI & Data Science', 'CSE', 'IT'],
+    eligibilityLabel: 'B.Tech 1st–3rd Year (CSM, AI & DS, CSE, IT)',
+    location: 'Online Live Hackathon',
+    isRemote: true,
+    skills: ['Python', 'Data Visualization', 'Responsible AI Prompting'],
+    deadlineISO: '2027-01-29',
+    deadlineTimezone: 'IST (UTC+5:30)',
+    dateRangeLabel: 'Register by Jan 29, 2027 · Beginner Friendly',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/applied-ai-jam',
+    lastVerifiedISO: '2026-11-28',
+    summary:
+      'Student AI sprint emphasizing honest model evaluation, clean data storytelling, and responsible prompt verification.',
+    sampleLinkUrl: 'https://example.org/careeros-sample/applied-ai-jam',
     isDemoData: true,
   },
   {
@@ -2099,12 +2759,17 @@ export const SAMPLE_OPPORTUNITIES: OpportunityItem[] = [
     organization: 'Campus Tech Society (Demo)',
     category: 'competition',
     eligibilityLevels: ['btech_1', 'btech_2', 'btech_3'],
+    relevantBranches: ['CSE', 'CSM', 'IT'],
     eligibilityLabel: 'B.Tech 1st–3rd Year',
     location: 'Remote',
     isRemote: true,
-    skills: ['Algorithms', 'Python'],
+    skills: ['Algorithms', 'C', 'Python'],
     deadlineISO: '2026-10-15',
+    deadlineTimezone: 'IST (UTC+5:30)',
     dateRangeLabel: 'Closed Oct 15, 2026',
+    sourceLabel: 'Demo Sample Catalog (No live API connected)',
+    officialLinkUrl: 'https://example.org/careeros-demo/autumn-sprint',
+    lastVerifiedISO: '2026-10-01',
     summary:
       'Past sample event included to demonstrate how CareerOS automatically hides expired deadlines by default.',
     sampleLinkUrl: 'https://example.org/careeros-sample/autumn-sprint',
